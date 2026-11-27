@@ -1,6 +1,7 @@
 {
   systems.x1e.modules = [
     {
+      unfree.packages = [ "unrar" ];
       home-manager.users.aforemny.imports = [
         (
           { config, pkgs, ... }:
@@ -38,6 +39,7 @@
           {
             home.packages = [
               jdownloader
+              pkgs.unrar
               (pkgs.makeDesktopItem {
                 name = "jdownloader";
                 desktopName = "JDownloader";
