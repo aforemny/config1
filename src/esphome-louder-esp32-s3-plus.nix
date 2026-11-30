@@ -23,8 +23,8 @@ let
   # the "louder-esp32s3-plus" access point it opens while unconfigured, and kept
   # in its NVS across OTA updates. (Not Improv: ESPHome fetches its library
   # from the PlatformIO registry, which refuses these downloads.) The native
-  # API (6053) and OTA are thus unencrypted resp. passwordless, i.e. trusted
-  # to the LAN.
+  # API (6053) is encrypted with a key Home Assistant provisions (see `api`);
+  # OTA is passwordless, i.e. trusted to the LAN.
   #
   # ESPHome (since 2026.7) builds with a native ESP-IDF toolchain that it
   # downloads itself: the IDF, Espressif's prebuilt -- dynamically linked --
@@ -140,6 +140,11 @@ let
       # Used by Music Assistant (Sendspin) alone, no Home Assistant client
       # may ever connect.
       reboot_timeout: 0s
+      # Encrypted, without a key compiled in: the device boots unprovisioned,
+      # Home Assistant generates a key when adding it and hands it over, and
+      # the device stores it and from then on refuses plaintext. Only a
+      # factory reset (re-flashing over USB) clears it.
+      encryption: {}
 
     ota:
       - platform: esphome
@@ -226,7 +231,7 @@ let
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-e4aDroQaCKdIYRXSSbibWGNfZtyyG9icHswMs+o16ws=";
+    outputHash = "sha256-QoeiCxq8+yo22cr7jhZkmnbHb+6BnoSy+Y4m0KG8tVo=";
   };
 
   # Both take the device as their argument: a serial port (default
@@ -259,7 +264,8 @@ let
   '';
 
   # The device log: over USB from boot on (press RESET to watch it boot), or
-  # over the network through the native API.
+  # over the network through the native API -- the latter only until Home
+  # Assistant provisions the API key (see `api`), which this config lacks.
   debug = esphomeScript "debug" ''
     esphome logs ${configDir}/${name}.yaml --device "$device"
   '';
