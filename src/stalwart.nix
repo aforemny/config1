@@ -49,7 +49,7 @@
         # Keycloak client of the web UI; Stalwart injects it into the UI's
         # index.html (Application.oauthClientId below).
         clientId = "stalwart-webui";
-        port = 8097;
+        port = 8099; # not 8097: Music Assistant's stream port (src/music-assistant.nix)
         recoveryPort = 8098;
         package = pkgs.stalwart_0_16;
         # The web UI passes the typed account name (<user>@nomath.org) to
