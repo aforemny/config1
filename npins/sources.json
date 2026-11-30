@@ -153,6 +153,19 @@
       "url": "https://github.com/numtide/llm-agents.nix/archive/c9ef0fb47c91abf5c637218b69a018d3b37bb8d9.tar.gz",
       "hash": "sha256-3exhcZ9ebN8cVVP+RJe2omsc0l6Mb6ju/kmqCwJJQpo="
     },
+    "louder-esp32-pro": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "aforemny",
+        "repo": "louder-esp32-pro"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "fba5c1779aa7fb3362a0976ef7f6be92e4c3f397",
+      "url": "https://github.com/aforemny/louder-esp32-pro/archive/fba5c1779aa7fb3362a0976ef7f6be92e4c3f397.tar.gz",
+      "hash": "sha256-cx4tM5/vYLfHwihLMM1+rENh4rStu3OAjk+Xe/BVc5k="
+    },
     "minetest-game": {
       "type": "Git",
       "repository": {
