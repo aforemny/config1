@@ -31,7 +31,7 @@
       {
         systemd.services.agame = {
           description = "agame headless multiplayer server";
-          wantedBy = [ "multi-user.target" ];
+          # TODO wantedBy = [ "multi-user.target" ];
           after = [ "network.target" ];
           serviceConfig = {
             ExecStart = "${agame.agame}/bin/agame --server";
