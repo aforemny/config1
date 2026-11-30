@@ -17,8 +17,9 @@
   #     authenticate) and "Open Subsonic Media Server Library" (Base URL
   #     https://music.nomath.org, port 443, aforemny with the Subsonic API
   #     password set in Funkwhale under Settings -> Subsonic API password;
-  #     if login fails, enable "legacy auth"). The Sendspin player appears by
-  #     itself. Under
+  #     if login fails, enable "legacy auth"), or "Filesystem (local disk)" with path
+  #     /srv/media/library/music for the files themselves. The Sendspin
+  #     player appears by itself. Under
   #     Settings -> Core -> Streams, set the published IP to tower's LAN
   #     address if MA guesses a wrong one.
   #   * HA: Settings -> Devices & services -> Add integration -> ESPHome
@@ -41,8 +42,16 @@
             "hass"
             # Funkwhale's library (src/funkwhale.nix), over its Subsonic API.
             "opensubsonic"
+            # The same library's files directly (see below).
+            "filesystem_local"
           ];
         };
+
+        # Read the music library (/srv/media/library/music, group
+        # `transmission`, 0770; see src/funkwhale.nix and src/servarr.nix). A
+        # supplementary group is enough, as the unit does not run
+        # PrivateUsers=; DynamicUser='s ProtectSystem=strict keeps it read-only.
+        systemd.services.music-assistant.serviceConfig.SupplementaryGroups = [ "transmission" ];
 
         # Seed the admin user, as MA's first-run setup page would: POST /setup
         # creates it (a no-op once any user exists -- so a later password
