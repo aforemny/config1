@@ -124,7 +124,8 @@
 
         # YouTube downloader (yt-dlp) for channels and playlists.
         services.pinchflat = {
-          enable = true;
+          # TODO enable = true;
+          enable = false;
           # nixpkgs marks upstream Pinchflat insecure (CVEs in its
           # dependencies) and points at this maintained fork, a drop-in for
           # the same module.
