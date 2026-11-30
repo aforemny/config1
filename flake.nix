@@ -35,6 +35,7 @@
           import ./treefmt.nix
         )
       );
+      packages = lib.genAttrs platforms (platform: roots.${platform}.config.packages);
       devShells = lib.genAttrs platforms (platform: {
         default = roots.${platform}.config.devShell.package;
       });
