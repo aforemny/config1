@@ -19,6 +19,40 @@
         enable = true;
         autoStart = true;
         capSysAdmin = true;
+        # Web UI (admin, pairing) only from localhost: until credentials are
+        # set, whoever reaches it first can claim the admin account.
+        settings.origin_web_ui_allowed = "pc";
+      };
+      # Never leave the web UI in its unclaimed first-run state: (re)set the
+      # admin credentials from agenix before every start. `--creds` only
+      # rewrites the credentials in sunshine_state.json; pairings are kept.
+      # The secret stays root-only; user-secrets seals it as a user-scoped
+      # credential at ~/.secrets/sunshine-password.cred for the user service.
+      age.secrets.sunshine-password.generator.script = "alnum-nonl";
+      user-secrets.sealed.aforemny.sunshine-password = "sunshine-password";
+      systemd.user.services.sunshine.serviceConfig = {
+        # The ID must match the name sealed into the credential (its file name).
+        LoadCredentialEncrypted = "sunshine-password.cred:/run/user-secrets/aforemny/sunshine-password.cred";
+        ExecStartPre = pkgs.writeShellScript "sunshine-creds" ''
+          exec ${config.services.sunshine.package}/bin/sunshine --creds aforemny \
+            "$(cat "$CREDENTIALS_DIRECTORY/sunshine-password.cred")"
+        '';
+      };
+      # `openFirewall` would also open the web UI (TCP 47990); open only the
+      # streaming ports.
+      networking.firewall = {
+        allowedTCPPorts = [
+          47984
+          47989
+          48010
+        ];
+        allowedUDPPorts = [
+          47998
+          47999
+          48000
+          48002
+          48010
+        ];
       };
       hardware.uinput.enable = true;
       users.users.aforemny.extraGroups = [
