@@ -62,7 +62,7 @@
           ];
           requires = [ "declarative-jellyfin-password.service" ];
           bindsTo = [ "jellyfin.service" ];
-          wantedBy = [ "jellyfin.service" ];
+          # TODO wantedBy = [ "jellyfin.service" ];
           path = [
             pkgs.curl
             pkgs.jq
