@@ -14,7 +14,11 @@
   #   * MA (https://ma.nomath.org): log in as aforemny (seeded below; the
   #     password is in secrets/generated/music-assistant-admin-password.age),
   #     then under Settings -> Providers add "Home Assistant" (URL http://127.0.0.1:8123,
-  #     authenticate). The Sendspin player appears by itself. Under
+  #     authenticate) and "Open Subsonic Media Server Library" (Base URL
+  #     https://music.nomath.org, port 443, aforemny with the Subsonic API
+  #     password set in Funkwhale under Settings -> Subsonic API password;
+  #     if login fails, enable "legacy auth"). The Sendspin player appears by
+  #     itself. Under
   #     Settings -> Core -> Streams, set the published IP to tower's LAN
   #     address if MA guesses a wrong one.
   #   * HA: Settings -> Devices & services -> Add integration -> ESPHome
@@ -33,7 +37,11 @@
           enable = true;
           # Not `hass_players`: it would list the ESPHome speaker a second
           # time, as its Home Assistant media player.
-          providers = [ "hass" ];
+          providers = [
+            "hass"
+            # Funkwhale's library (src/funkwhale.nix), over its Subsonic API.
+            "opensubsonic"
+          ];
         };
 
         # Seed the admin user, as MA's first-run setup page would: POST /setup
