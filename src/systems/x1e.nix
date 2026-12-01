@@ -87,7 +87,11 @@
       { pkgs, ... }:
       {
         powerManagement.enable = true;
-        services.thermald.enable = true;
+        # No thermald: it refuses to run on DYTC ThinkPads ("Thermald can't
+        # run on this platform"), where the EC/firmware owns thermals. Allow
+        # writing /proc/acpi/ibm/fan instead, so a fan the EC leaves stuck
+        # high can be re-armed with `echo level auto > /proc/acpi/ibm/fan`.
+        boot.extraModprobeConfig = "options thinkpad_acpi fan_control=1";
         environment.systemPackages = with pkgs; [
           btop
           cpufrequtils
