@@ -1,19 +1,22 @@
+let
+  stateDir = ".local/share/password-store";
+in
 {
   homeManagerModules.password-store =
-    let
-      stateDir = ".local/share/password-store";
-    in
-    { lib, pkgs, ... }:
-    lib.mkMerge [
-      {
-        home.sessionVariables.PASSWORD_STORE_DIR = "$HOME/${stateDir}";
-        programs.password-store = {
-          enable = true;
-          package = pkgs.pass.withExtensions (exts: with exts; [ pass-otp ]);
-          settings.PASSWORD_STORE_DIR = "$HOME/${stateDir}";
-        };
-        state.directories = [ stateDir ];
-      }
+    { pkgs, ... }:
+    {
+      home.sessionVariables.PASSWORD_STORE_DIR = "$HOME/${stateDir}";
+      programs.password-store = {
+        enable = true;
+        package = pkgs.pass.withExtensions (exts: with exts; [ pass-otp ]);
+        settings.PASSWORD_STORE_DIR = "$HOME/${stateDir}";
+      };
+      state.directories = [ stateDir ];
+    };
+  # aforemny's store.
+  users.aforemny.modules = [
+    (
+      { lib, pkgs, ... }:
       {
         systemd.user.services."init-password-store".Service.ExecStart = "${
           pkgs.writeShellApplication {
@@ -32,5 +35,6 @@
           }
         }/bin/init-password-store-script";
       }
-    ];
+    )
+  ];
 }

@@ -18,16 +18,9 @@
           # Install packages with the system closure. Otherwise activation builds a
           # user environment on boot, within home-manager-<user>.service's timeout.
           useUserPackages = true;
-          users = {
-            aforemny = {
-              imports = lib.attrValues homeManagerModules;
-              config.home.stateVersion = "25.11";
-            };
-            root = {
-              imports = lib.attrValues homeManagerModules;
-              config.home.stateVersion = "25.11";
-            };
-          };
+          # Every user gets these; each enables home-manager for itself
+          # (`home-manager.users.<name>.imports = users.<name>.modules;`).
+          sharedModules = lib.attrValues homeManagerModules ++ [ { home.stateVersion = "25.11"; } ];
         };
       };
     };

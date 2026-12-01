@@ -1,3 +1,10 @@
+{ lib, ... }:
+let
+  users = [
+    "aforemny"
+    "root"
+  ];
+in
 {
   # Per-user secrets: every secrets/per-user/<user>/**.age (agenix-rekey,
   # master-key encrypted) is decrypted to /run/user-secrets/<user>/<path>,
@@ -18,10 +25,6 @@
       ...
     }:
     let
-      users = [
-        "aforemny"
-        "root"
-      ];
       sealed = {
         aforemny = [
           "a@foremny.me"
@@ -138,22 +141,21 @@
         ) users;
       };
     };
-  homeManagerModules.user-secrets =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
-    let
-      linkTo = source: config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/${source}";
-    in
-    {
-      config = {
-        home.file = lib.mapAttrs (name: source: { source = linkTo source; }) {
-          ".ssh/id_ed25519.pub" = ".secrets/id_ed25519.pub";
-          ".ssh/id_ed25519" = ".secrets/id_ed25519";
-        };
-      };
-    };
+  # Links ~/.ssh's key to the user's own secret.
+  users = lib.genAttrs users (_: {
+    modules = [
+      (
+        { config, lib, ... }:
+        let
+          linkTo = source: config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/${source}";
+        in
+        {
+          home.file = lib.mapAttrs (name: source: { source = linkTo source; }) {
+            ".ssh/id_ed25519.pub" = ".secrets/id_ed25519.pub";
+            ".ssh/id_ed25519" = ".secrets/id_ed25519";
+          };
+        }
+      )
+    ];
+  });
 }

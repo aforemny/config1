@@ -31,6 +31,7 @@ src/
 ### Code Standards
 - Two layers: a top-level `src/*.nix` is a *top-level* module (`{ config, lib, pkgs, sources, ... }`) that usually defines `nixosModules.<name> = { config, lib, pkgs, ... }: …`; these apply to every host.
 - Scope config to one host with `systems.<name>.modules = [ { /* nixos module */ } ];` (see `radicle.nix`, `dns.nix`).
+- Home-manager has the same two layers: `homeManagerModules.<name>` apply to every home-manager user; anything identity-bearing (name/email, keys, accounts, remotes) goes into `users.<user>.modules` instead (see `git.nix`). A host enables home-manager for a user with `home-manager.users.<user>.imports = users.<user>.modules;` (see `users/aforemny.nix`).
 - Maintain existing code style and indentation; format with `nixfmt` (RFC style, via `treefmt`) before committing.
 - Verify changes before committing (see Quick Commands).
 

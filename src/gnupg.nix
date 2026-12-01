@@ -7,12 +7,13 @@
       pinentryPackage = pkgs.pinentry-qt;
     };
   };
-  homeManagerModules.gnupg =
-    { pkgs, lib, ... }:
-    lib.mkMerge [
-      {
-        state.directories = [ ".gnupg" ];
-      }
+  homeManagerModules.gnupg = {
+    state.directories = [ ".gnupg" ];
+  };
+  # Imports aforemny's key.
+  users.aforemny.modules = [
+    (
+      { pkgs, ... }:
       {
         systemd.user.services."init-gnupg".Service.ExecStart = "${
           pkgs.writeShellApplication {
@@ -43,5 +44,6 @@
           }
         }/bin/init-gnupg-script";
       }
-    ];
+    )
+  ];
 }

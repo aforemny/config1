@@ -1,3 +1,7 @@
+{ config, ... }:
+let
+  inherit (config) users;
+in
 {
   nixosModules."users/aforemny" =
     {
@@ -30,6 +34,7 @@
           };
           groups.aforemny.gid = config.users.users.aforemny.uid;
         };
+        home-manager.users.aforemny.imports = users.aforemny.modules;
       }
       {
         users = {
@@ -40,6 +45,7 @@
             ];
           };
         };
+        home-manager.users.root.imports = users.root.modules;
       }
     ];
 }
