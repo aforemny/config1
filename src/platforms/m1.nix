@@ -107,6 +107,9 @@
           };
           asahi.setupAsahiSound = true;
           graphics.enable = true;
+          # Aurora's Mesa for the drivers only (see the overlay below), so
+          # packages built against `mesa` are not rebuilt.
+          graphics.package = pkgs.aurora-mesa;
         };
         # Aurora Silicon's kernel (an Asahi fork) instead of nixos-apple-silicon's:
         # only `linux-asahi` and the bindgen it builds with come from Aurora's
@@ -115,9 +118,8 @@
         # trees from this kernel. Its overlay comes after nixos-apple-silicon's
         # (which is `mkBefore`), so this `linux-asahi` wins.
         #
-        # The pin is frozen at a8e57a9, Aurora's last 7.2 kernel (7.2.10): from
-        # a816d0e on it is 7.3, which ZFS 2.4.4 does not build against, and
-        # m1's root pool is ZFS. Unfreeze it once nixpkgs' ZFS supports 7.3.
+        # Aurora's kernel is 7.3, which ZFS 2.4.4 does not support (m1's root
+        # pool is ZFS); `zfs_2_4` below carries the 7.3 backport.
         nixpkgs.overlays = [
           (
             final: prev:
@@ -128,12 +130,54 @@
               # unquoted, so the space splits it (`configure: error:
               # unrecognized option: -Wl,-rpath,…`). Host flags only matter for
               # the kernel's host tools, which its -dev output ships built.
+              # Linux 7.3 support for ZFS 2.4, backported for 2.4.5
+              # (openzfs/zfs#19838, still open). All five commits apply to
+              # 2.4.4. Drop these, and the `meta.broken` override, once
+              # nixpkgs' ZFS supports 7.3.
+              zfs73Patches =
+                lib.imap1
+                  (
+                    i:
+                    { rev, hash }:
+                    final.fetchpatch {
+                      name = "zfs-linux-7.3-${toString i}.patch";
+                      url = "https://github.com/openzfs/zfs/commit/${rev}.patch";
+                      inherit hash;
+                    }
+                  )
+                  [
+                    {
+                      rev = "a0411f54d70623ef381069ce02228ea0178f012d";
+                      hash = "sha256-Gtbj73mIlO1TyOLrDUNMBS2Uv9jS21JUJE5x0Zz1h80=";
+                    }
+                    {
+                      rev = "a43998ce267dc5446ddc9b889ad0e66c5fd24b94";
+                      hash = "sha256-14EJg8e04QMhl8T2cJgJG2RZjJsZfLcXNGXfCrivRd0=";
+                    }
+                    {
+                      rev = "6cfcaca86117e4d4f7feeb48c03b66fdb607ef2f";
+                      hash = "sha256-pn/rZdTzlSVNyEjWhQDeRUWW7jravAWiR79B4YiGmEs=";
+                    }
+                    {
+                      rev = "e75711679e7b2bd8b81ed2b3622130b1741e727d";
+                      hash = "sha256-4/MLbYQIV/SJEckUHLjh/jBWYhIRk9nU3lNfHRFUb2w=";
+                    }
+                    {
+                      rev = "8e0cdae6fa7651c13efe3b94f1000204b9ea6943";
+                      hash = "sha256-R31Jy6drV1XYueAKWN5IcProZlBItN1eNjSexsjpYsk=";
+                    }
+                  ];
               withoutHostLdFlags = lib.filter (
                 flag: !(lib.hasPrefix "HOSTLDFLAGS=" flag || lib.hasPrefix "KERNEL_HOSTLDFLAGS=" flag)
               );
             in
             {
-              inherit (aurora) aurora-bindgen;
+              # Aurora's kernel names its GPU driver `aurora`, not `asahi`;
+              # only Aurora's Mesa knows that name (stock Mesa finds no
+              # driver and falls back to software rendering, which niri and
+              # the greeter refuse). Its `opencl` is aurora-rusticl.
+              inherit (aurora) aurora-bindgen aurora-rusticl;
+              aurora-mesa = aurora.mesa;
               linux-asahi = lib.makeOverridable (
                 args:
                 (aurora.linux-asahi.override args).extend (
@@ -149,6 +193,19 @@
                       };
                     });
                     zfs_2_4 = kprev.zfs_2_4.overrideAttrs (old: {
+                      patches = old.patches ++ zfs73Patches;
+                      # nixpkgs checks META's maximum against its own (7.2);
+                      # the last patch raises META's to 7.3.
+                      postPatch =
+                        builtins.replaceStrings
+                          [ "Linux-Maximum: *${lib.escapeRegex "7.2"}$" ]
+                          [ "Linux-Maximum: *${lib.escapeRegex "7.3"}$" ]
+                          old.postPatch;
+                      # nixpkgs marks 2.4.4 broken on 7.3; the patches above
+                      # add that support (and raise META's maximum to 7.3).
+                      meta = old.meta // {
+                        broken = false;
+                      };
                       configureFlags = withoutHostLdFlags old.configureFlags;
                       makeFlags = withoutHostLdFlags old.makeFlags;
                       # The kernel's scripts/gen-btf.sh runs `llvm-objcopy`

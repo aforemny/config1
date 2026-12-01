@@ -240,10 +240,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "a8e57a9212bd28e69f2743aa47b5bc53d6daf895",
-      "url": "https://github.com/aurora-silicon/nixos-aurora/archive/a8e57a9212bd28e69f2743aa47b5bc53d6daf895.tar.gz",
-      "hash": "sha256-7Cpo8y/ZNHf1jvzNCsFB5ZSWGugi9JTGDw/b0MGX0+Y=",
-      "frozen": true
+      "revision": "547e967f28902436738f22e67cb5293fc3b8ff97",
+      "url": "https://github.com/aurora-silicon/nixos-aurora/archive/547e967f28902436738f22e67cb5293fc3b8ff97.tar.gz",
+      "hash": "sha256-+ptmulUtSQTdEAWAw35E9VIWpHwm3N9IQ/8bbZG4ZMI="
     },
     "nixos-images": {
       "type": "Git",
