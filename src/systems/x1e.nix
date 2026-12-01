@@ -92,6 +92,14 @@
         # writing /proc/acpi/ibm/fan instead, so a fan the EC leaves stuck
         # high can be re-armed with `echo level auto > /proc/acpi/ibm/fan`.
         boot.extraModprobeConfig = "options thinkpad_acpi fan_control=1";
+        # The power key suspends; closing the lid does nothing, on battery,
+        # on external power and docked alike.
+        services.logind.settings.Login = {
+          HandlePowerKey = "suspend";
+          HandleLidSwitch = "ignore";
+          HandleLidSwitchExternalPower = "ignore";
+          HandleLidSwitchDocked = "ignore";
+        };
         environment.systemPackages = with pkgs; [
           btop
           cpufrequtils
