@@ -21,10 +21,17 @@ in
       }:
       let
         persist = "/persist/containers/anonymous";
+        hostAddress = "10.233.1.1";
+        localAddress = "10.233.1.2";
+        socks = "${hostAddress}:9050";
       in
       {
         containers.anonymous = {
           autoStart = true;
+          # Its only way out is the host's Tor (below): no NAT, and the host
+          # drops anything it would forward.
+          privateNetwork = true;
+          inherit hostAddress localAddress;
           bindMounts = {
             # Only the password hash, not the rest of /run/agenix.
             "/run/hashed-password" = {
@@ -66,9 +73,68 @@ in
               directories = lib.mkForce [ ".radicle" ];
               files = lib.mkForce [ ];
             };
-            environment.systemPackages = [ pkgs.radicle-node ];
+            environment.systemPackages = [
+              # `rad node start` runs `radicle-node` from PATH. Point the
+              # node at Tor on every start: ~/.radicle/config.json is written
+              # by `rad auth` and stays the user's to edit.
+              (lib.hiPrio (
+                pkgs.writeShellApplication {
+                  name = "radicle-node";
+                  runtimeInputs = [ pkgs.jq ];
+                  text = ''
+                    config=''${RAD_HOME:-$HOME/.radicle}/config.json
+                    if [ -e "$config" ]; then
+                      jq --arg proxy ${socks} \
+                        '.node.proxy = $proxy | .node.onion = { mode: "forward" }' \
+                        "$config" >"$config.tmp"
+                      mv "$config.tmp" "$config"
+                    fi
+                    exec ${pkgs.radicle-node}/bin/radicle-node "$@"
+                  '';
+                }
+              ))
+              pkgs.radicle-node
+            ];
+            # `torsocks <cmd>` for anything else that should get out.
+            services.tor.torsocks = {
+              enable = true;
+              server = socks;
+            };
           };
         };
+        # SOCKS for the container only. Not for the host's users: sharing
+        # circuits or guards with them would link the two.
+        services.tor = {
+          enable = true;
+          client = {
+            enable = true;
+            # ve-anonymous only exists while the container runs, too late for
+            # Tor to bind to hostAddress; the firewall and SocksPolicy limit
+            # 0.0.0.0 instead.
+            socksListenAddress = {
+              addr = "0.0.0.0";
+              port = 9050;
+              IsolateDestAddr = true;
+            };
+          };
+          settings.SocksPolicy = [
+            "accept ${localAddress}"
+            "reject *"
+          ];
+        };
+        networking.firewall.interfaces."ve-anonymous".allowedTCPPorts = [ 9050 ];
+        networking.nftables.tables.anonymous = {
+          family = "inet";
+          content = ''
+            chain forward {
+              type filter hook forward priority filter; policy accept;
+              iifname "ve-anonymous" drop
+              oifname "ve-anonymous" drop
+            }
+          '';
+        };
+        # Guard nodes; new ones on every boot would stand out.
+        state.directories = [ "/var/lib/tor" ];
         systemd.tmpfiles.rules = [
           "d ${persist} 0700 root root -"
           # Keep the host's users out of the container's files.
