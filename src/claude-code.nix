@@ -20,7 +20,7 @@
     );
   homeManagerModules.claude-code =
     { lib, osConfig, ... }:
-    lib.mkIf osConfig.tags.graphical {
+    lib.mkIf (osConfig.tags.graphical or false) {
       state = {
         directories = [ ".claude" ];
         files = [ ".claude.json" ];

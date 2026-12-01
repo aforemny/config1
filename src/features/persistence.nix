@@ -129,12 +129,13 @@
   homeManagerModules.persistence =
     { osConfig, config, ... }:
     let
-      cfg = osConfig.environment.persistence."/persist";
+      # Not declared at all on a host (or container) without /persist.
+      enable = osConfig.environment.persistence."/persist".enable or false;
     in
     {
       home.persistence."/persist" = {
-        directories = lib.mkIf cfg.enable config.state.directories;
-        files = lib.mkIf cfg.enable config.state.files;
+        directories = lib.mkIf enable config.state.directories;
+        files = lib.mkIf enable config.state.files;
       };
     };
 }
