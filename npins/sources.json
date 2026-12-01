@@ -231,6 +231,20 @@
       "url": "https://github.com/nix-community/nixos-apple-silicon/archive/f49c9a13328485186e058b0c11058850af6b5d1a.tar.gz",
       "hash": "sha256-vMLsA5eX6qMsrXAPuHhvo4K3z4NW09V+DP78L2G4HbQ="
     },
+    "nixos-aurora": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "aurora-silicon",
+        "repo": "nixos-aurora"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "a8e57a9212bd28e69f2743aa47b5bc53d6daf895",
+      "url": "https://github.com/aurora-silicon/nixos-aurora/archive/a8e57a9212bd28e69f2743aa47b5bc53d6daf895.tar.gz",
+      "hash": "sha256-7Cpo8y/ZNHf1jvzNCsFB5ZSWGugi9JTGDw/b0MGX0+Y=",
+      "frozen": true
+    },
     "nixos-images": {
       "type": "Git",
       "repository": {

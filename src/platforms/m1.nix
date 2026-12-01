@@ -1,3 +1,4 @@
+{ sources, ... }:
 {
   platforms.m1 =
     { lib, pkgs, ... }:
@@ -107,6 +108,91 @@
           asahi.setupAsahiSound = true;
           graphics.enable = true;
         };
+        # Aurora Silicon's kernel (an Asahi fork) instead of nixos-apple-silicon's:
+        # only `linux-asahi` and the bindgen it builds with come from Aurora's
+        # overlay, so the rest of the stack (m1n1, U-Boot, Mesa, audio) stays as
+        # nixos-apple-silicon pins it. m1n1 and U-Boot still take their device
+        # trees from this kernel. Its overlay comes after nixos-apple-silicon's
+        # (which is `mkBefore`), so this `linux-asahi` wins.
+        #
+        # The pin is frozen at a8e57a9, Aurora's last 7.2 kernel (7.2.10): from
+        # a816d0e on it is 7.3, which ZFS 2.4.4 does not build against, and
+        # m1's root pool is ZFS. Unfreeze it once nixpkgs' ZFS supports 7.3.
+        nixpkgs.overlays = [
+          (
+            final: prev:
+            let
+              aurora = (import "${sources.nixos-aurora}/overlay.nix") final prev;
+              # Aurora's kernel adds `HOSTLDFLAGS=-fuse-ld=bfd -Wl,-rpath,…` to
+              # its make flags, which ZFS passes on to configure and make
+              # unquoted, so the space splits it (`configure: error:
+              # unrecognized option: -Wl,-rpath,…`). Host flags only matter for
+              # the kernel's host tools, which its -dev output ships built.
+              withoutHostLdFlags = lib.filter (
+                flag: !(lib.hasPrefix "HOSTLDFLAGS=" flag || lib.hasPrefix "KERNEL_HOSTLDFLAGS=" flag)
+              );
+            in
+            {
+              inherit (aurora) aurora-bindgen;
+              linux-asahi = lib.makeOverridable (
+                args:
+                (aurora.linux-asahi.override args).extend (
+                  kfinal: kprev: {
+                    # Aurora's kernel has CONFIG_EFI_STUB=y but, booted by
+                    # GRUB there, does not declare it; systemd-boot refuses a
+                    # kernel without the feature.
+                    kernel = kprev.kernel.overrideAttrs (old: {
+                      passthru = old.passthru // {
+                        features = old.passthru.features // {
+                          efiBootStub = true;
+                        };
+                      };
+                    });
+                    zfs_2_4 = kprev.zfs_2_4.overrideAttrs (old: {
+                      configureFlags = withoutHostLdFlags old.configureFlags;
+                      makeFlags = withoutHostLdFlags old.makeFlags;
+                      # The kernel's scripts/gen-btf.sh runs `llvm-objcopy`
+                      # from PATH on every module; without it, every configure
+                      # probe module fails (`CONFIG_MODULES is defined... no`).
+                      # The LLVM Aurora builds its kernel with.
+                      nativeBuildInputs = old.nativeBuildInputs ++ [ final.llvmPackages_22.llvm ];
+                    });
+                  }
+                )
+              ) { };
+            }
+          )
+        ];
+        # Aurora's kernel omits nixpkgs' x86/PCI default initrd modules
+        # (ata_piix, sata_*, pata_marvell, [eou]hci_*, xhci_pci_prom21,
+        # hid_lenovo), and the initrd fails on a missing one. Keep every other
+        # default instead: hid_apple drives the internal keyboard that types
+        # the zroot passphrase.
+        boot.initrd.includeDefaultModules = false;
+        boot.initrd.availableKernelModules = [
+          "ahci"
+          "nvme"
+          "sd_mod"
+          "sr_mod"
+          "mmc_block"
+          "xhci_hcd"
+          "xhci_pci"
+          "usbhid"
+          "hid_generic"
+          "hid_apple"
+          "hid_roccat"
+          "hid_logitech_hidpp"
+          "hid_logitech_dj"
+          "hid_microsoft"
+          "hid_cherry"
+          "hid_corsair"
+        ];
+        boot.initrd.kernelModules = [ "dm_mod" ];
+        # m1 has no TPM (and Aurora's kernel no tpm-tis/tpm-crb): with systemd's
+        # TPM2 support on, anything pulling in tpm2.target waits 90 s for
+        # /dev/tpm0 (see tower).
+        systemd.tpm2.enable = false;
+        boot.initrd.systemd.tpm2.enable = false;
         networking.networkmanager.wifi.backend = "iwd";
         services.libinput.enable = true;
         # Battery state for the desktop shell (Noctalia).
