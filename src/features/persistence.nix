@@ -111,6 +111,18 @@
             files = lib.mkIf cfg.enable [ "/etc/machine-id" ];
           };
         }
+        {
+          # impermanence creates the homes of persisted user paths (and their
+          # /persist sources) as 0755 before NixOS would apply homeMode, which
+          # leaves them readable to everyone in `users` (/home and
+          # /persist/home are root:users 0770).
+          systemd.tmpfiles.rules = lib.mkIf cfg.enable (
+            lib.concatMap (user: [
+              "z ${user.home} ${user.homeMode} - - -"
+              "z /persist${user.home} ${user.homeMode} - - -"
+            ]) (lib.filter (user: user.isNormalUser && user.createHome) (lib.attrValues config.users.users))
+          );
+        }
       ];
     };
   _systems.defaultModules = [ "${sources.impermanence}/nixos.nix" ];
