@@ -194,6 +194,14 @@ let
         monitoring_wifi: !include packages/monitoring-wifi.yaml
         ${lib.optionalString usbAudio "usb_audio: !include packages/usb-audio.yaml"}
       ${lib.optionalString usbAudio ''
+        # USB audio plays at the media player's volume too, which only Music
+        # Assistant sets: open it fully, so the host's volume alone decides.
+        # (Appended to usb-audio.yaml's on_start.)
+        usb_audio:
+          on_start:
+            - media_player.volume_set:
+                id: external_media_player
+                volume: 100%
         external_components:
           - source:
               type: local
@@ -325,7 +333,7 @@ in
     };
     louder-esp32-s3-plus-usb-audio = louder {
       usbAudio = true;
-      outputHash = "sha256-AqZTzF1SEBD1vDNPkU6PiC9R0uCcH5XcWEy/QX3cDWU=";
+      outputHash = "sha256-+jXDF8NymD24DAHZ4Ayn2sCcGKvH9Xx+zz43+sYW914=";
     };
   };
 }
