@@ -176,7 +176,7 @@
               # only Aurora's Mesa knows that name (stock Mesa finds no
               # driver and falls back to software rendering, which niri and
               # the greeter refuse). Its `opencl` is aurora-rusticl.
-              inherit (aurora) aurora-bindgen aurora-rusticl;
+              inherit (aurora) aurora-bindgen aurora-rusticl aurora-speaker-stack;
               aurora-mesa = aurora.mesa;
               linux-asahi = lib.makeOverridable (
                 args:
@@ -225,6 +225,19 @@
         # hid_lenovo), and the initrd fails on a missing one. Keep every other
         # default instead: hid_apple drives the internal keyboard that types
         # the zroot passphrase.
+        # Aurora's kernel holds the speakers at a safe floor until a protection
+        # daemon arms its interlock (`Speaker Volume Unlock`); stock
+        # speakersafetyd cannot lock that control (EPERM) and crash-loops.
+        # Interim: Aurora's documented speakersafetyd opt-out, which arms the
+        # legacy interface as root first. It refuses unless speaker-stack.conf
+        # selects speakersafetyd. Replace with Aurora's speakerguardd v2.
+        systemd.services.speakersafetyd = {
+          overrideStrategy = "asDropin";
+          serviceConfig.ExecStartPre = [
+            "+${pkgs.aurora-speaker-stack}/bin/aurora-speaker-stack interlock-apply"
+          ];
+        };
+        environment.etc."aurora/speaker-stack.conf".text = "stack=speakersafetyd\n";
         boot.initrd.includeDefaultModules = false;
         boot.initrd.availableKernelModules = [
           "ahci"
