@@ -81,19 +81,6 @@ let
     # Same hostId as tower, so zdata imports without `-f`.
     networking.hostId = towerConfig.networking.hostId;
   };
-  # Installing `winmax2` (see config.isoImages.winmax2 below).
-  winmax2InstallerModule = {
-    imports = [
-      sshModule
-      toolingModule
-      consoleIpModule
-      (apuWifiModule config.systems.winmax2.config)
-    ];
-    nixpkgs.hostPlatform = "x86_64-linux";
-    # Same hostId as winmax2, so its pool imports without `-f`.
-    networking.hostId = config.systems.winmax2.config.networking.hostId;
-    hardware.enableRedistributableFirmware = true;
-  };
 in
 {
   options.isoImages = lib.mkOption {
@@ -288,46 +275,16 @@ in
   config.isoImages.winmax2 = import "${pkgs.path}/nixos/lib/eval-config.nix" {
     modules = [
       "${sources.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
-      winmax2InstallerModule
-    ];
-  };
-  # The same with a GNOME desktop, for a browser and a terminal on the
-  # handheld itself. Build with:
-  #   nix-build -A config.isoImages.winmax2-graphical.config.system.build.isoImage
-  config.isoImages.winmax2-graphical = import "${pkgs.path}/nixos/lib/eval-config.nix" {
-    modules = [
-      "${sources.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-graphical-gnome.nix"
-      winmax2InstallerModule
-      (
-        { pkgs, ... }:
-        {
-          # Checking a second-hand machine before installing: Memtest86+ is in
-          # the boot menu already; these cover the rest.
-          environment.systemPackages = with pkgs; [
-            alsa-utils # speaker-test, arecord
-            evtest # keyboard, buttons, gamepad
-            fio
-            glmark2
-            libinput # libinput debug-events: touchpad, touchscreen, pen
-            linuxConsoleTools # jstest
-            lm_sensors
-            memtester
-            mesa-demos
-            nvme-cli
-            powertop
-            s-tui
-            smartmontools
-            snapshot # camera
-            stress-ng
-            upower
-            vulkan-tools
-          ];
-          hardware.bluetooth.enable = true;
-          # Fingerprint reader in the power button: `fprintd-enroll`.
-          services.fprintd.enable = true;
-          services.fwupd.enable = true;
-        }
-      )
+      sshModule
+      toolingModule
+      consoleIpModule
+      (apuWifiModule config.systems.winmax2.config)
+      {
+        nixpkgs.hostPlatform = "x86_64-linux";
+        # Same hostId as winmax2, so its pool imports without `-f`.
+        networking.hostId = config.systems.winmax2.config.networking.hostId;
+        hardware.enableRedistributableFirmware = true;
+      }
     ];
   };
 }
