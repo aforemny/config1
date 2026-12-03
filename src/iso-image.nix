@@ -251,4 +251,40 @@ in
       )
     ];
   };
+  # USB installer for `winmax2`, the target for nixos-anywhere. Build with:
+  #   nix-build -A config.isoImages.winmax2.config.system.build.isoImage
+  # then `dd if=result/iso/*.iso of=/dev/<usb stick> bs=4M` and boot it with
+  # F7 (boot menu); Secure Boot must be off. Join WiFi from the console with
+  # `nmcli --ask connection up apu` (or use a USB-C Ethernet adapter). Profile
+  # the hardware first (see platforms/winmax2.nix):
+  #   nixos-facter -o winmax2.json
+  # The host key was minted ahead of time; its public half is in
+  # src/host-keys.nix. From x1e (rollback-rootfs: agenix reads the key from
+  # /persist):
+  #   mkdir -p host/persist/etc/ssh
+  #   rage -d -i ~/.ssh/id_ed25519 secrets/per-host/winmax2/ssh_host_ed25519_key.age \
+  #     >host/persist/etc/ssh/ssh_host_ed25519_key
+  #   chmod 600 host/persist/etc/ssh/ssh_host_ed25519_key
+  #   nix-build -A config.systems.winmax2.config.system.build.diskoScript
+  #   nix-build -A config.systems.winmax2.config.system.build.toplevel
+  #   nixos-anywhere --store-paths <diskoScript> <toplevel> \
+  #     --extra-files host \
+  #     --disk-encryption-keys /tmp/secret.key <(read -rs p; printf %s "$p") \
+  #     root@<ip>
+  # and delete host/ afterwards.
+  config.isoImages.winmax2 = import "${pkgs.path}/nixos/lib/eval-config.nix" {
+    modules = [
+      "${sources.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
+      sshModule
+      toolingModule
+      consoleIpModule
+      (apuWifiModule config.systems.winmax2.config)
+      {
+        nixpkgs.hostPlatform = "x86_64-linux";
+        # Same hostId as winmax2, so its pool imports without `-f`.
+        networking.hostId = config.systems.winmax2.config.networking.hostId;
+        hardware.enableRedistributableFirmware = true;
+      }
+    ];
+  };
 }

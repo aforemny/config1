@@ -337,6 +337,19 @@
       "url": "https://github.com/DavHau/sbox/archive/7827da62f09f8cb921da57292407c463481a095a.tar.gz",
       "hash": "sha256-2Li0rEkBHmAOcFkOKhScAhehaiAU9yuDbufB1ZVK8qk="
     },
+    "strom": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "kraftwerk-gaming",
+        "repo": "strom"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "29c24d0cbf20596d8d741fb702e98c46c60178e1",
+      "url": "https://github.com/kraftwerk-gaming/strom/archive/29c24d0cbf20596d8d741fb702e98c46c60178e1.tar.gz",
+      "hash": "sha256-cwO6tp+E748V9dsGYs2zC0VT4XCvV1/zrjysx49Da1s="
+    },
     "tangled": {
       "type": "Git",
       "repository": {
