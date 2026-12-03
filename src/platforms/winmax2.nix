@@ -37,8 +37,7 @@
     fileSystems."/persist".neededForBoot = true;
 
     # Encrypted, so the host key on /persist (and with it every secret
-    # rekeyed to winmax2) is safe at rest: someone types the passphrase at
-    # boot, then guests get the launcher.
+    # rekeyed to winmax2) is safe at rest.
     disko.devices = {
       disk.main = {
         type = "disk";

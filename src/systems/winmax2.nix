@@ -1,64 +1,29 @@
-{ sources, ... }:
-let
-  strom = builtins.getFlake "${builtins.unsafeDiscardStringContext sources.strom}?narHash=${sources.strom.hash}";
-in
 {
-  # GPD WIN Max 2 as a couch console: no desktop, it boots straight into
-  # strom's gamepad launcher (kraftwerk-gaming/strom) as the passwordless
-  # `guest`. Maintenance is over SSH, or as aforemny on tty2 (Ctrl-Alt-F2).
+  # GPD WIN Max 2: a handheld workstation, with strom for games (src/strom.nix).
   systems.winmax2.modules = [
     {
-      tags.graphical = false;
+      tags.workstation = true;
       networking.hostId = "88e9ba80";
     }
-    (
-      { config, lib, ... }:
-      {
-        users.users.guest = {
-          isNormalUser = true;
-          description = "Guest";
-          # No password: the kiosk below is its only way in.
-          extraGroups = [
-            "audio"
-            "video"
-          ];
-        };
-        services.cage = {
-          enable = true;
-          user = "guest";
-          program = "${
-            strom.legacyPackages.${config.nixpkgs.hostPlatform.system}.scripts.launcher
-          }/bin/strom-launcher";
-          # Allow VT switching, for a maintenance login on another tty.
-          extraArguments = [ "-s" ];
-          environment = {
-            STROM_LAUNCHER_FULLSCREEN = "1";
-            # The launcher builds games with `nix build` from this flake. Use
-            # the pinned source the launcher was built from, so its catalog
-            # and the games always match and nothing fetches strom at runtime.
-            STROM_FLAKE = "path:${sources.strom}";
-          };
-        };
-        # Back to the launcher if it, or cage, ever exits.
-        systemd.services.cage-tty1.serviceConfig = {
-          Restart = "always";
-          RestartSec = 1;
-        };
-        # Wiped with the rootfs on every boot, the guest's home is fresh each
-        # time; except for saves, wine prefixes and the launcher's per-game
-        # picks.
-        environment.persistence."/persist".users.guest.directories = [
-          ".strom"
-          ".config/strom"
-        ];
-        # Proton.
-        hardware.graphics.enable32Bit = true;
-        # uaccess for Steam/Valve and other controllers' hidraw devices.
-        hardware.steam-hardware.enable = true;
-      }
-    )
     {
-      # Bluetooth gamepads. Pair over SSH with `bluetoothctl`.
+      # As on x1e: Esc/Caps Lock and Alt/Super swapped.
+      services.kmonad = {
+        enable = true;
+        keyboards."winmax2-internal" = {
+          defcfg = {
+            enable = true;
+            fallthrough = true;
+          };
+          device = "/dev/input/by-path/platform-i8042-serio-0-event-kbd";
+          config = ''
+            (deflayer default caps esc lalt lmet)
+            (defsrc esc caps lmet lalt)
+          '';
+        };
+      };
+    }
+    {
+      # Pairings and link keys, e.g. of gamepads.
       hardware.bluetooth.enable = true;
       state.directories = [ "/var/lib/bluetooth" ];
     }
