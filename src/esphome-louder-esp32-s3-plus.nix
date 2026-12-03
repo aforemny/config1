@@ -113,6 +113,9 @@ let
         # rather than the left channel alone. (Saved as the "_Mixer Mode"
         # select's default; a choice made at runtime overrides it.)
         tas58xx_mixer_mode: MONO
+        # Fed from 19 V: BD mode can't sustain full power there without
+        # cooling, so switch the more efficient way, for slightly more THD.
+        tas58xx_modulation: 1SPW_MODE
         i2c_sda_pin: GPIO8
         i2c_scl_pin: GPIO9
 
@@ -318,11 +321,11 @@ in
   packages = lib.mkIf (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
     louder-esp32-s3-plus = louder {
       usbAudio = false;
-      outputHash = "sha256-j5L+uSLJ/Ehu0P+oaJGGpnoJvthMMbwy31eG/KKjziE=";
+      outputHash = "sha256-T++G3WdWsl2BZ3Ca9sCAI/+p87NlenlbN7d8N/ny2m4=";
     };
     louder-esp32-s3-plus-usb-audio = louder {
       usbAudio = true;
-      outputHash = "sha256-zbo1lUKaWb2Mu6cuz6ZCtoeno3EBdUpFF/igBggJDe8=";
+      outputHash = "sha256-AqZTzF1SEBD1vDNPkU6PiC9R0uCcH5XcWEy/QX3cDWU=";
     };
   };
 }
