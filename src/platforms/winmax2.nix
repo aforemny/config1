@@ -1,14 +1,14 @@
 {
-  # GPD WIN Max 2: AMD Ryzen APU (Radeon iGPU), one M.2 2280 NVMe (plus a 2230
-  # slot on later revisions), WiFi/Bluetooth, built-in XInput gamepad. Not
-  # profiled yet: once booted into the installer (src/iso-image.nix), run
-  #
-  #   nixos-facter -o winmax2.json
-  #
-  # copy it to src/platforms/winmax2.json, replace the hand-written kernel
-  # modules below with `hardware.facter`, and point disko at the NVMe's
-  # /dev/disk/by-id name.
+  # GPD WIN Max 2 (2024, G1619-04): Ryzen 7 8840U with a Radeon 780M, 64 GB
+  # LPDDR5 (16 GB of it reserved for the GPU in the firmware setup), a 1 TB
+  # WD_BLACK SN770M, Intel AX210 WiFi/Bluetooth, built-in XInput gamepad. The
+  # fingerprint reader (Chipsailing CS9711) has no libfprint driver. Hardware
+  # from nixos-facter (winmax2.json, taken from the installer).
   platforms.winmax2 = {
+    hardware.facter = {
+      enable = true;
+      reportPath = ./winmax2.json;
+    };
     nixpkgs.hostPlatform = "x86_64-linux";
     system.stateVersion = "26.11";
 
@@ -18,20 +18,9 @@
         systemd-boot.enable = true;
         efi.canTouchEfiVariables = true;
       };
-      initrd.availableKernelModules = [
-        "nvme"
-        "xhci_pci"
-        "thunderbolt"
-        "usb_storage"
-        "usbhid"
-        "sd_mod"
-        "sdhci_pci"
-      ];
-      # Early KMS, so the console comes up at native resolution.
+      # Early KMS, so the passphrase prompt comes up at native resolution.
       initrd.kernelModules = [ "amdgpu" ];
-      kernelModules = [ "kvm-amd" ];
     };
-    hardware.cpu.amd.updateMicrocode = true;
     hardware.enableRedistributableFirmware = true;
     hardware.graphics.enable = true;
     fileSystems."/persist".neededForBoot = true;
@@ -41,7 +30,7 @@
     disko.devices = {
       disk.main = {
         type = "disk";
-        device = "/dev/nvme0n1";
+        device = "/dev/disk/by-id/nvme-WD_BLACK_SN770M_1TB_2338FP401931";
         content = {
           type = "gpt";
           partitions = {
