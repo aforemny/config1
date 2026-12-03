@@ -38,7 +38,10 @@ let
           token="$(cat "$CREDENTIALS_DIRECTORY"/api-key)"
           base="https://api.hetzner.cloud/v1/zones/${zone}/rrsets"
           set_body=$(jq -n --argjson records "$addrs" '{ records: $records }')
-          for name in ${lib.escapeShellArgs labels}; do
+          # An array, as shellcheck rejects a loop over a single literal word
+          # (SC2043), e.g. winmax2's only label.
+          labels=(${lib.escapeShellArgs labels})
+          for name in "''${labels[@]}"; do
             # Replace the records if the rrset exists, otherwise create it.
             status=$(
               curl -sS -o /dev/null -w '%{http_code}' \
@@ -111,6 +114,70 @@ let
       Unit = "set-hetzner-dns.service";
     };
   };
+
+  # Keeps the host's dynamicAAAA labels pointed at its current global IPv6
+  # address.
+  dynamicAAAA =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    lib.mkIf (config.dns.dynamicAAAA != [ ]) {
+      systemd.services = {
+        set-hetzner-dns = updaterService config.age.secrets.hetzner-api-key.path (mkUpdater {
+          inherit lib pkgs;
+          type = "AAAA";
+          labels = config.dns.dynamicAAAA;
+          # The WAN interface is determined dynamically from the default
+          # IPv6 route rather than hardcoded: the USB WiFi adapter is
+          # renamed by the kernel (e.g. wlp5s0u1i2 -> wlp0s29u1u2i2) when
+          # it is moved to a different port, which would otherwise break
+          # this updater.
+          #
+          # At boot network-online.target is reached on IPv4 alone, before
+          # SLAAC has installed the route and address, so wait up to 60s for
+          # them (a tentative address is still in DAD, so it does not count).
+          discover = ''
+            for _ in $(seq 60); do
+              interface=$(
+                ip -6 route show default |
+                awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }'
+              )
+              if [ -n "$interface" ]; then
+                addrs=$(
+                  ip -6 addr show "$interface" |
+                    grep -i global |
+                    grep -Pv 'temporary|deprecated|tentative' |
+                    awk '{print $2}' || true
+                )
+                if [ -n "$addrs" ]; then
+                  printf '%s\n' "$addrs"
+                  exit 0
+                fi
+              fi
+              sleep 1
+            done
+            echo "no global IPv6 address on the default route's interface after 60s" >&2
+            exit 1
+          '';
+        });
+      }
+      # Let's Encrypt validates over DNS, so a certificate ordered before its
+      # label's AAAA record exists fails (and the failure is cached for a
+      # while). Order each label's certificate after the records are synced.
+      // lib.listToAttrs (
+        map (label: {
+          name = "acme-order-renew-${label}.${zone}";
+          value = {
+            wants = [ "set-hetzner-dns.service" ];
+            after = [ "set-hetzner-dns.service" ];
+          };
+        }) (lib.filter (label: config.security.acme.certs ? "${label}.${zone}") config.dns.dynamicAAAA)
+      );
+      systemd.timers.set-hetzner-dns = minutely;
+    };
 in
 {
   # Declared on every host; a service that needs a public hostname adds its
@@ -176,68 +243,7 @@ in
         ];
       }
     )
-    (
-      {
-        config,
-        lib,
-        pkgs,
-        ...
-      }:
-      lib.mkIf (config.dns.dynamicAAAA != [ ]) {
-        systemd.services = {
-          set-hetzner-dns = updaterService config.age.secrets.hetzner-api-key.path (mkUpdater {
-            inherit lib pkgs;
-            type = "AAAA";
-            labels = config.dns.dynamicAAAA;
-            # The WAN interface is determined dynamically from the default
-            # IPv6 route rather than hardcoded: the USB WiFi adapter is
-            # renamed by the kernel (e.g. wlp5s0u1i2 -> wlp0s29u1u2i2) when
-            # it is moved to a different port, which would otherwise break
-            # this updater.
-            #
-            # At boot network-online.target is reached on IPv4 alone, before
-            # SLAAC has installed the route and address, so wait up to 60s for
-            # them (a tentative address is still in DAD, so it does not count).
-            discover = ''
-              for _ in $(seq 60); do
-                interface=$(
-                  ip -6 route show default |
-                  awk '{ for (i = 1; i < NF; i++) if ($i == "dev") { print $(i + 1); exit } }'
-                )
-                if [ -n "$interface" ]; then
-                  addrs=$(
-                    ip -6 addr show "$interface" |
-                      grep -i global |
-                      grep -Pv 'temporary|deprecated|tentative' |
-                      awk '{print $2}' || true
-                  )
-                  if [ -n "$addrs" ]; then
-                    printf '%s\n' "$addrs"
-                    exit 0
-                  fi
-                fi
-                sleep 1
-              done
-              echo "no global IPv6 address on the default route's interface after 60s" >&2
-              exit 1
-            '';
-          });
-        }
-        # Let's Encrypt validates over DNS, so a certificate ordered before its
-        # label's AAAA record exists fails (and the failure is cached for a
-        # while). Order each label's certificate after the records are synced.
-        // lib.listToAttrs (
-          map (label: {
-            name = "acme-order-renew-${label}.${zone}";
-            value = {
-              wants = [ "set-hetzner-dns.service" ];
-              after = [ "set-hetzner-dns.service" ];
-            };
-          }) (lib.filter (label: config.security.acme.certs ? "${label}.${zone}") config.dns.dynamicAAAA)
-        );
-        systemd.timers.set-hetzner-dns = minutely;
-      }
-    )
+    dynamicAAAA
     (
       { config, lib, ... }:
       lib.mkIf (config.dns.dynamicA != [ ]) {
@@ -307,6 +313,11 @@ in
             # systems/tower.nix.
             iifname "ppp0" ip6 daddr & ::ffff:ffff:ffff:ffff == ::be5f:f4ff:fe02:536e accept
 
+            # winmax2, for its Minecraft server only (see
+            # minecraft-server.nix). Matched like tower, by the IID it pins
+            # (= lib.mkIPv6 _ "winmax2" "lan"; see systems/winmax2.nix).
+            iifname "ppp0" ip6 daddr & ::ffff:ffff:ffff:ffff == ::f535:8286:d121:df76 tcp dport 25565 accept
+
             # Everything else new from the WAN: no other client behind
             # apu is reachable from the public internet.
             iifname "ppp0" drop
@@ -316,4 +327,12 @@ in
     }
   ];
 
+  # winmax2 publishes its own labels (mc2), which apu lets through to it (see
+  # wan-inbound-filter above).
+  systems.winmax2.modules = [
+    {
+      age.secrets.hetzner-api-key.rekeyFile = ../secrets/nomath.org/hetzner-api-key.age;
+    }
+    dynamicAAAA
+  ];
 }
