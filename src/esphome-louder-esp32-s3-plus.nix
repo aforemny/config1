@@ -113,12 +113,6 @@ let
         # rather than the left channel alone. (Saved as the "_Mixer Mode"
         # select's default; a choice made at runtime overrides it.)
         tas58xx_mixer_mode: MONO
-        # Fed from 19 V, into a 4 Ohm 35-50 W speaker. At 0 dB analog gain a
-        # full-scale signal asks for ~29.5 V peak, so 0 dB volume would clip at
-        # the rail; -4 dB (20 log10(19/29.5)) tops out just below it, at about
-        # 19^2/(2*4) = 45 W, less the amp's losses -- within the speaker's
-        # rating, so no further volume_max cap.
-        tas58xx_analog_gain: -4db
         i2c_sda_pin: GPIO8
         i2c_scl_pin: GPIO9
 
@@ -324,11 +318,11 @@ in
   packages = lib.mkIf (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
     louder-esp32-s3-plus = louder {
       usbAudio = false;
-      outputHash = "sha256-OMpmbUoUr2HNGkImhuODo8kZP0qBIornycISYEi54jo=";
+      outputHash = "sha256-j5L+uSLJ/Ehu0P+oaJGGpnoJvthMMbwy31eG/KKjziE=";
     };
     louder-esp32-s3-plus-usb-audio = louder {
       usbAudio = true;
-      outputHash = "sha256-4Yz3o/LikV0dRYn+IoKZp1ZmINoVd91vgnhfBG2+dh8=";
+      outputHash = "sha256-zbo1lUKaWb2Mu6cuz6ZCtoeno3EBdUpFF/igBggJDe8=";
     };
   };
 }
