@@ -122,7 +122,17 @@
           #
           # Aurora's kernel is 7.3, which ZFS 2.4.4 does not support (m1's root
           # pool is ZFS); `zfs_2_4` below carries the 7.3 backport.
-          nixpkgs.overlays = lib.mkOrder 600 [ (import "${sources.nixos-aurora}/overlay.nix") ];
+          #
+          # Except Aurora's Firefox (nixpkgs' with a sandbox patch for VA-API
+          # decoding on the AVD, mozilla#2080696): m1 runs out of memory
+          # building it, so it keeps nixpkgs' (cached) build and decodes video
+          # in software.
+          nixpkgs.overlays = lib.mkOrder 600 [
+            (
+              final: prev:
+              removeAttrs ((import "${sources.nixos-aurora}/overlay.nix") final prev) [ "firefox-unwrapped" ]
+            )
+          ];
         }
         {
           nixpkgs.overlays = [
