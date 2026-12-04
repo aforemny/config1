@@ -38,6 +38,12 @@
     {
       # Pairings and link keys, e.g. of gamepads.
       hardware.bluetooth.enable = true;
+      # Xbox controllers (BLE) discard a pairing that lacks the host's identity
+      # key, which the kernel only distributes with privacy on; without it
+      # they reconnect in a ~2s loop of failing GATT reads. Re-pair after.
+      hardware.bluetooth.settings.General.Privacy = "device";
+      # Re-pairing a controller paired elsewhere since needs no confirmation.
+      hardware.bluetooth.settings.General.JustWorksRepairing = "always";
       state.directories = [ "/var/lib/bluetooth" ];
     }
     {
