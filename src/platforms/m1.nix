@@ -122,17 +122,7 @@
           #
           # Aurora's kernel is 7.3, which ZFS 2.4.4 does not support (m1's root
           # pool is ZFS); `zfs_2_4` below carries the 7.3 backport.
-          #
-          # Except Aurora's Firefox (nixpkgs' with a sandbox patch for VA-API
-          # decoding on the AVD, mozilla#2080696): m1 runs out of memory
-          # building it, so it keeps nixpkgs' (cached) build and decodes video
-          # in software.
-          nixpkgs.overlays = lib.mkOrder 600 [
-            (
-              final: prev:
-              removeAttrs ((import "${sources.nixos-aurora}/overlay.nix") final prev) [ "firefox-unwrapped" ]
-            )
-          ];
+          nixpkgs.overlays = lib.mkOrder 600 [ (import "${sources.nixos-aurora}/overlay.nix") ];
         }
         {
           nixpkgs.overlays = [
@@ -194,6 +184,23 @@
                 uboot-asahi =
                   final.callPackage "${sources.nixos-apple-silicon}/apple-silicon-support/packages/uboot-asahi"
                     { };
+                # Aurora's Firefox (nixpkgs' with a sandbox patch for VA-API
+                # decoding on the AVD, mozilla#2080696) runs m1 out of memory:
+                # rustc alone reaches 5.5 GB on firefox-on-glean, and the
+                # kernel kills it with swap to spare. Build it without debug
+                # info (so without crash-reporter symbols, which need it) and
+                # with at most two jobs.
+                firefox-unwrapped =
+                  (prev.firefox-unwrapped.override {
+                    enableDebugSymbols = false;
+                    enableCrashReporter = false;
+                  }).overrideAttrs
+                    (old: {
+                      preBuild = ''
+                        export NIX_BUILD_CORES=$(( NIX_BUILD_CORES < 2 ? NIX_BUILD_CORES : 2 ))
+                      ''
+                      + old.preBuild or "";
+                    });
                 linux-asahi = lib.makeOverridable (
                   args:
                   (prev.linux-asahi.override args).extend (
