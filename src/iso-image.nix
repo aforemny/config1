@@ -7,8 +7,8 @@
 }:
 let
   towerConfig = config.systems.tower.config;
-  # The operator's SSH public key (mirrors users/aforemny.nix).
-  aforemnyKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBvRliydgYlyjKeMAEuVWWvmr82rZBXaA5ZM9U8r0pyN aforemny@x1e"; # TODO
+  # The operator's SSH public key (see src/user-keys.nix).
+  aforemnyKey = config.userPubkeys.aforemny;
   # Enable the SSH daemon and authorize the operator's key for root on every
   # installer ISO, so freshly booted media is reachable over the network.
   sshModule = {

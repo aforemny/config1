@@ -13,7 +13,14 @@ let
   };
 in
 {
-  systems = lib.mapAttrs (system: hostPubkey: {
+  # Exposed so other modules can reference a host key without re-hardcoding it
+  # (e.g. syncoid's knownHosts entry for tower).
+  options.hostPubkeys = lib.mkOption {
+    type = lib.types.attrsOf lib.types.str;
+    description = "SSH host public keys, keyed by host name.";
+  };
+  config.hostPubkeys = hostPubkeys;
+  config.systems = lib.mapAttrs (system: hostPubkey: {
     modules = [ { age.rekey = { inherit hostPubkey; }; } ];
   }) hostPubkeys;
 }
