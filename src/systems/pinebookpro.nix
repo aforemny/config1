@@ -11,7 +11,7 @@
       nix.settings.max-jobs = 1;
     }
     {
-      # Battery state for the desktop shell (Noctalia).
+      # Battery state for the desktop shell (Caelestia).
       services.upower.enable = true;
       # Pairings and link keys.
       hardware.bluetooth.enable = true;

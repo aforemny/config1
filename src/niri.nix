@@ -47,20 +47,43 @@ in
               environment.systemPackages = with pkgs; [
                 alacritty
                 brightnessctl
+                caelestia-shell
+                caelestia-cli
                 fuzzel
                 playerctl
                 swaylock
                 wl-clipboard
                 xwayland-satellite
               ];
-              # Desktop shell, started by niri-session via graphical-session.target.
-              # recommendedServices backs its widgets: NetworkManager, bluetooth,
-              # UPower and power-profiles-daemon (hence no TLP on x1e).
-              programs.noctalia = {
-                enable = true;
-                systemd.enable = true;
-                recommendedServices.enable = true;
+              # Desktop shell (Caelestia), started by niri-session via
+              # graphical-session.target. Caelestia has no NixOS/home-manager
+              # module, so we start it and enable its widgets' backing services
+              # (NetworkManager, bluetooth, UPower, power-profiles-daemon — hence
+              # no TLP on x1e) by hand, mirroring what noctalia's module did.
+              systemd.user.services.caelestia = {
+                description = "Caelestia Wayland desktop shell";
+                documentation = [ "https://github.com/caelestia-dots/shell" ];
+                partOf = [ "graphical-session.target" ];
+                after = [ "graphical-session.target" ];
+                wantedBy = [ "graphical-session.target" ];
+                # The shell shells out to the caelestia CLI (screenshots, colour
+                # scheme, wallpaper) and app2unit (launching apps into scopes).
+                path = [
+                  pkgs.caelestia-cli
+                  pkgs.app2unit
+                ];
+                serviceConfig = {
+                  ExecStart = "${pkgs.caelestia-shell}/bin/caelestia-shell";
+                  Restart = "on-failure";
+                };
               };
+              networking.networkmanager.enable = lib.mkDefault true;
+              hardware.bluetooth.enable = lib.mkDefault true;
+              services.upower.enable = lib.mkDefault true;
+              services.power-profiles-daemon.enable = lib.mkDefault true;
+              # freedesktop sound theme, a runtime dependency of the shell.
+              xdg.sounds.enable = true;
+              # Caelestia has no greeter of its own, so login stays on noctalia's.
               services.displayManager.noctalia-greeter.enable = true;
               # Last session and UI settings. Created by tmpfiles as greeter,
               # so a bare state.directories string (root:root) won't do.
@@ -315,11 +338,15 @@ in
         ))
       ];
     };
-  # Settings changed in Noctalia's UI, plugins, notification and clipboard
-  # history.
+  # Caelestia's user settings (shell.json), colour scheme, wallpaper and
+  # runtime state, so they survive the rootfs rollback.
   homeManagerModules.niri =
     { osConfig, lib, ... }:
-    lib.mkIf (osConfig.programs.noctalia.enable or false) {
-      state.directories = [ ".local/state/noctalia" ];
+    lib.mkIf (osConfig.programs.niri.enable or false) {
+      state.directories = [
+        ".config/caelestia"
+        ".local/state/caelestia"
+        ".local/share/caelestia"
+      ];
     };
 }

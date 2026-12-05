@@ -109,13 +109,13 @@
         ];
         services.upower.enable = true;
         # Battery care (75-80%) is UPower's: its hwdb gives every battery
-        # CHARGE_LIMIT=75,80, and Noctalia's Control Center (Power tab)
-        # toggles it, e.g. off to charge to 100% before travelling. UPower
-        # keeps the toggle in charging-threshold-status ("1"/"0") and
+        # CHARGE_LIMIT=75,80, and a UPower client (the desktop shell, or
+        # `upower`) toggles it, e.g. off to charge to 100% before travelling.
+        # UPower keeps the toggle in charging-threshold-status ("1"/"0") and
         # re-applies it at start; seed it on (`f` never overwrites) and
         # persist it so the choice survives the rootfs rollback. Don't write
-        # the sysfs thresholds directly (udev rule, TLP): Noctalia then sees
-        # them as externally managed and locks the toggle.
+        # the sysfs thresholds directly (udev rule, TLP): a UPower client then
+        # sees them as externally managed and locks the toggle.
         systemd.tmpfiles.settings.upower."/var/lib/upower/charging-threshold-status".f = {
           mode = "0640";
           argument = "1";
