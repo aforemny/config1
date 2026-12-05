@@ -1,6 +1,6 @@
 { config, ... }:
 let
-  inherit (config) users;
+  inherit (config) users userPubkeys;
 in
 {
   nixosModules."users/aforemny" =
@@ -21,9 +21,7 @@ in
             isNormalUser = true;
             group = "aforemny";
             hashedPasswordFile = config.age.secrets.aforemny-hashed-password.path;
-            openssh.authorizedKeys.keys = [
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBvRliydgYlyjKeMAEuVWWvmr82rZBXaA5ZM9U8r0pyN aforemny@x1e" # TODO
-            ];
+            openssh.authorizedKeys.keys = [ userPubkeys.aforemny ];
             extraGroups = [
               "audio"
               "networkmanager"
@@ -40,9 +38,7 @@ in
         users = {
           users.root = {
             inherit (config.users.users.aforemny) hashedPasswordFile;
-            openssh.authorizedKeys.keys = [
-              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBvRliydgYlyjKeMAEuVWWvmr82rZBXaA5ZM9U8r0pyN aforemny@x1e" # TODO
-            ];
+            openssh.authorizedKeys.keys = [ userPubkeys.aforemny ];
           };
         };
         home-manager.users.root.imports = users.root.modules;
