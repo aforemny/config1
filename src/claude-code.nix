@@ -25,6 +25,18 @@
         directories = [ ".claude" ];
         files = [ ".claude.json" ];
       };
+      # Only skills and rules are managed: they are symlinked into the
+      # persisted ~/.claude, while settings.json stays writable (Claude Code
+      # and `herdr integration install` edit it). The package comes from
+      # llm-agents.nix above.
+      programs.claude-code = {
+        enable = true;
+        package = null;
+        # jj, and a jj workspace per non-trivial task; the rule (always
+        # loaded) points agents in a jj repo at the skill.
+        skills.jj = ./claude-code/skills/jj;
+        rules.jj = ./claude-code/rules/jj.md;
+      };
     };
   _systems.defaultModules = [
     (builtins.getFlake "${builtins.unsafeDiscardStringContext sources.sbox}?narHash=${sources.sbox.hash}")
