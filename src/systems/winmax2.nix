@@ -2,9 +2,22 @@
   # GPD WIN Max 2: a handheld workstation, with strom for games (src/strom.nix).
   systems.winmax2.modules = [
     {
+      # Default boot: the strom gamepad OS. aforemny's personal OS (with its
+      # anonymous container) is a boot specialisation on top. workstation stays
+      # host-wide: both the strom OS and aforemny want strom's launcher/games.
+      identities.strom.enable = true;
       tags.workstation = true;
       networking.hostId = "88e9ba80";
     }
+    (
+      { lib, ... }:
+      {
+        specialisation.aforemny.configuration = {
+          identities.strom.enable = lib.mkForce false;
+          identities.aforemny.enable = true;
+        };
+      }
+    )
     {
       # As on x1e: Esc/Caps Lock and Alt/Super swapped.
       services.kmonad = {

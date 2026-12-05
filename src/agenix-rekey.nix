@@ -171,7 +171,28 @@
             ${pkgs.coreutils}/bin/rm -rf "$tmp"
           '';
       };
-    _agenix-rekey.nixosConfigurations = config.systems;
+    # agenix-rekey only reads a host's top-level `age.secrets`. Secrets that
+    # only a specialisation declares (m1's and winmax2's `aforemny`) were thus
+    # never rekeyed -- and since `agenix rekey` deletes every file in
+    # rekeyed/<host> it does not track, their files were removed on each run.
+    # Hand it every host with its specialisations' secrets merged in: they
+    # share the host's key and localStorageDir, so the files it writes are
+    # the ones the specialisations look up. (Specialisations as separate
+    # nodes would not work: each node's cleanup would delete the other's
+    # files in the shared directory.)
+    _agenix-rekey.nixosConfigurations = lib.mapAttrs (
+      _: system:
+      system
+      // {
+        config = system.config // {
+          age = system.config.age // {
+            secrets = lib.foldl' (
+              secrets: s: secrets // s.configuration.age.secrets
+            ) system.config.age.secrets (lib.attrValues (system.config.specialisation or { }));
+          };
+        };
+      }
+    ) config.systems;
     _systems.defaultModules = [
       "${sources.agenix}/modules/age.nix"
       (import "${sources.agenix-rekey}/modules/agenix-rekey.nix" pkgs.path)
