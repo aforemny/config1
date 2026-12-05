@@ -25,7 +25,11 @@ in
       ...
     }:
     let
-      sealed = {
+      # `aforemny` exists only where his identity is enabled; `root` always.
+      # Skip a user with no `users.users` entry, so this module stays valid on
+      # a host (or boot variant) that does not carry the aforemny login.
+      activeUsers = lib.filter (user: config.users.users ? ${user}) users;
+      sealed = lib.filterAttrs (user: _: lib.elem user activeUsers) {
         aforemny = [
           "a@foremny.me"
           "aforemny@nomath.org"
@@ -83,7 +87,7 @@ in
                 }
               )
             ) (secretsOf user)
-          ) users
+          ) activeUsers
         );
         # Re-sealed on every boot (/run is empty then) and whenever a sealed
         # secret changes, so the TPM/host key may change across boots.
@@ -138,7 +142,7 @@ in
         };
         systemd.tmpfiles.rules = map (
           user: "L+ ${config.users.users.${user}.home}/.secrets - - - - /run/user-secrets/${user}"
-        ) users;
+        ) activeUsers;
       };
     };
   # Links ~/.ssh's key to the user's own secret.
