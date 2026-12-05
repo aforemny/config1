@@ -19,32 +19,40 @@ in
     let
       inherit (strom.legacyPackages.${pkgs.stdenv.hostPlatform.system}) scripts;
     in
-    lib.mkIf config.tags.workstation (
-      lib.mkMerge [
-        {
-          environment.systemPackages = [
-            scripts.launcher
-            scripts.gui
-            scripts.strom-launch
-            (pkgs.makeDesktopItem {
-              name = "strom-launcher";
-              desktopName = "strom";
-              comment = "Gamepad launcher for strom's games";
-              exec = "strom-launcher";
-              categories = [ "Game" ];
-            })
-          ];
-          environment.sessionVariables.STROM_FLAKE = flake;
-          xdg.mime.defaultApplications."x-scheme-handler/strom" = "strom-launch.desktop";
-          # uaccess for Steam/Valve and other controllers' hidraw devices.
-          hardware.steam-hardware.enable = true;
-        }
-        # Proton.
-        (lib.mkIf pkgs.stdenv.hostPlatform.isx86_64 {
-          hardware.graphics.enable32Bit = true;
-        })
-      ]
-    );
+    lib.mkMerge [
+      # strom-launcher on top of niri on the strom OS (src/identities/strom.nix).
+      (lib.mkIf config.identities.strom.enable {
+        programs.niri.config.settings.spawn-at-startup = [
+          [ "strom-launcher" ]
+        ];
+      })
+      (lib.mkIf config.tags.workstation (
+        lib.mkMerge [
+          {
+            environment.systemPackages = [
+              scripts.launcher
+              scripts.gui
+              scripts.strom-launch
+              (pkgs.makeDesktopItem {
+                name = "strom-launcher";
+                desktopName = "strom";
+                comment = "Gamepad launcher for strom's games";
+                exec = "strom-launcher";
+                categories = [ "Game" ];
+              })
+            ];
+            environment.sessionVariables.STROM_FLAKE = flake;
+            xdg.mime.defaultApplications."x-scheme-handler/strom" = "strom-launch.desktop";
+            # uaccess for Steam/Valve and other controllers' hidraw devices.
+            hardware.steam-hardware.enable = true;
+          }
+          # Proton.
+          (lib.mkIf pkgs.stdenv.hostPlatform.isx86_64 {
+            hardware.graphics.enable32Bit = true;
+          })
+        ]
+      ))
+    ];
   # Saves and wine prefixes, and the launcher's per-game picks.
   homeManagerModules.strom =
     { osConfig, lib, ... }:
