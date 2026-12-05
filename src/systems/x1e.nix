@@ -1,6 +1,9 @@
 {
   systems.x1e.modules = [
     {
+      # aforemny's personal laptop: his identity is the only boot (no guest
+      # OS). The anonymous container rides the aforemny identity by default.
+      identities.aforemny.enable = true;
       tags.workstation = true;
       networking.hostId = "05cfef68";
       i18n.supportedLocales = [
