@@ -23,16 +23,13 @@
       ];
     };
 
-  homeManagerModules.radicle =
-    {
-      osConfig,
-      lib,
-      pkgs,
-      ...
-    }:
-    lib.mkIf (osConfig.tags.graphical or false) {
-      state.directories = [ ".radicle" ];
-    };
+  # The Radicle identity and node state. Not gated on `tags.graphical`: the
+  # headless anonymous container (src/users/anonymous.nix) runs a node too and
+  # reuses this to keep its pseudonymous identity. Users who never use Radicle
+  # just get an empty persisted dir.
+  homeManagerModules.radicle = {
+    state.directories = [ ".radicle" ];
+  };
 
   # Seed node + HTTP gateway + web explorer, scoped to tower.
   systems.tower.modules = [

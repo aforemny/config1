@@ -6,7 +6,9 @@
       pkgs,
       ...
     }:
-    lib.mkIf (config.tags.graphical or false) {
+    # Sunshine streams aforemny's session and seals his secret, so it is part
+    # of his identity, not a generic graphical feature.
+    lib.mkIf (config.identities.aforemny.enable && (config.tags.graphical or false)) {
       environment.systemPackages = with pkgs; [
         moonlight-qt
         wayvnc
