@@ -275,7 +275,7 @@
           boot.initrd.systemd.tpm2.enable = false;
           networking.networkmanager.wifi.backend = "iwd";
           services.libinput.enable = true;
-          # Battery state for the desktop shell (Noctalia).
+          # Battery state for the desktop shell (Caelestia).
           services.upower.enable = true;
           system.stateVersion = "23.11";
           fileSystems."/persist".neededForBoot = true;
