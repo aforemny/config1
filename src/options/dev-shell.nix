@@ -21,6 +21,7 @@
     };
   };
   config.devShell.packages = with pkgs; [
+    just
     npins
   ];
 }
