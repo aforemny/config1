@@ -104,6 +104,22 @@
                   proxyPass = "http://127.0.0.1:8080";
                   recommendedProxySettings = true;
                 };
+                # Git smart-HTTP clone/fetch: `git clone https://${fqdn}/<rid>.git`.
+                # radicle-httpd merges this router at the root (`/<rid>.git/...`,
+                # not under /api), so without this it would hit the Explorer SPA
+                # above and git would get HTML back ("not a git repository"). The
+                # rid is the first path segment and always ends in `.git`, so this
+                # regex can't shadow the SPA, /api or /raw. http/1.1 + no buffering
+                # lets large packs stream (http/2 is force-disabled repo-wide).
+                locations."~ ^/[^/]+\\.git(/.*)?$" = {
+                  proxyPass = "http://127.0.0.1:8080";
+                  recommendedProxySettings = true;
+                  extraConfig = ''
+                    proxy_http_version 1.1;
+                    proxy_buffering off;
+                    proxy_request_buffering off;
+                  '';
+                };
               };
             };
 
