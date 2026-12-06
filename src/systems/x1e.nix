@@ -12,10 +12,6 @@
       ];
     }
     {
-      services.tailscale.enable = true;
-      state.directories = [ "/var/lib/tailscale" ];
-    }
-    {
       hardware.bluetooth.enable = true;
       # Pairings and link keys.
       state.directories = [ "/var/lib/bluetooth" ];
