@@ -110,10 +110,6 @@ in
                     };
                     binds = {
                       "Mod+Shift+Slash".show-hotkey-overlay = null;
-                      "Mod+Shift+Return" = {
-                        _attrs.hotkey-overlay-title = "Open a Terminal: kitty";
-                        spawn = "${lib.getExe config.programs.kitty.package}";
-                      };
                       "Mod+P" = {
                         _attrs.hotkey-overlay-title = "Run an Application: fuzzel";
                         spawn = "fuzzel";
