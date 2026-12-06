@@ -71,6 +71,10 @@ in
                 path = [
                   pkgs.caelestia-cli
                   pkgs.app2unit
+                  cfg.package
+                  pkgs.herdr-core
+                  pkgs.claude-usage
+                  pkgs.claude-agents
                 ];
                 serviceConfig = {
                   ExecStart = "${pkgs.caelestia-shell}/bin/caelestia-shell";
