@@ -13,9 +13,12 @@
         moonlight-qt
         wayvnc
       ];
-      programs.niri.config.settings.outputs.x1e = {
-        mode = "3840x2160@60.002";
-        scale = 2;
+      programs.niri.config.settings.outputs = lib.mkIf (config.networking.hostName != "x1e") {
+        x1e = {
+          create-virtual = null;
+          mode = "3840x2160@60.002";
+          scale = 2;
+        };
       };
       services.sunshine = {
         enable = true;
