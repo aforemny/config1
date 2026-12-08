@@ -122,24 +122,15 @@ for):
 If the user asks you to stop partway, leave the workspace in place and say
 where it is.
 
-## Running under herdr
+## Running as a herdr-core agent
 
-When `HERDR_ENV=1`, you are in a herdr pane. herdr shows each agent in its
-sidebar as `<herdr workspace> · <tab>`, and the user tells parallel agents
-apart by that. Keep one herdr workspace per repo (labelled after the repo) and
-one tab per task, labelled with the same `<task>` name as the jj workspace:
+The `claude` command runs you as a herdr-core (`hc`) agent in your own niri
+window (see `~/s/config/src/herdr.nix`). Your working/blocked/done status and a
+task label are reported to the desktop bar and the herdr mobile app
+automatically, via OSC 7501 -- there is nothing to set by hand, and you do not
+manage panes or tabs. The user tells parallel agents apart by their windows.
 
-- When you create a jj workspace for your task, label your own tab with it:
-  `herdr tab rename "$HERDR_TAB_ID" <task>`.
-- When the user wants another agent on a separate task, create its jj
-  workspace as above and open a tab for it in the same herdr workspace, so the
-  new agent starts inside it:
-
-  ```bash
-  herdr tab create --workspace "$HERDR_WORKSPACE_ID" --cwd "$ws" --label <task> --focus
-  ```
-
-  The new agent then finds itself under `~/s/.ws/` and follows *Finish* when
-  done.
-
-Don't rename the herdr workspace or other agents' tabs.
+When the user wants another agent on a separate task, create its jj workspace
+(above) and run `claude` in a new niri window with that
+`~/s/.ws/<repo>/<task>` as the cwd; that new agent finds itself under
+`~/s/.ws/` and follows *Finish* when done.
