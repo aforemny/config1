@@ -26,7 +26,7 @@
 
       programs.bash.initExtra = lib.mkAfter ''
         claude() {
-          hc run -- claude "$@"
+          hc attach "$(hc run --bg -- claude "$@" | jq -r '.address')"
         }
       '';
     };
