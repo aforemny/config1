@@ -1,8 +1,5 @@
 {
-  # Herdr, a terminal multiplexer for coding agents (https://herdr.dev), and
-  # herdr-core (`hc`), its backend for persistent terminal and agent sessions.
-  # Its Claude Code hooks live in the persisted ~/.claude; install them once
-  # with `herdr integration install claude`.
+  # hc ls, maintain agent state
   homeManagerModules.herdr =
     {
       osConfig,
@@ -12,11 +9,25 @@
     }:
     lib.mkIf (osConfig.tags.workstation or false) {
       home.packages = [ pkgs.herdr-core ];
-      programs.herdr = {
-        enable = true;
-        settings.onboarding = false;
+
+      systemd.user.services.herdr-core = {
+        Unit = {
+          Description = "herdr-core (hc) headless agent runtime";
+          Documentation = [ "https://herdr.dev/core/" ];
+        };
+        Service = {
+          ExecStart = "${pkgs.herdr-core}/bin/herdr-core serve";
+          Restart = "on-failure";
+        };
+        Install.WantedBy = [ "default.target" ];
       };
-      # Sessions, so they survive the rootfs rollback.
-      state.directories = [ ".local/state/herdr" ];
+
+      state.directories = [ ".local/state/herdr-core" ];
+
+      programs.bash.initExtra = lib.mkAfter ''
+        claude() {
+          hc run -- claude "$@"
+        }
+      '';
     };
 }
