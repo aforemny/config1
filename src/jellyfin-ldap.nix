@@ -17,8 +17,8 @@
   #     side (see EnableAllFolders below), not via Keycloak realm roles.
   #
   #   * Jellyfin side (no NixOS/Terraform surface exists): the official
-  #     `jellyfin/jellyfin-plugin-ldapauth` ("LDAP Authentication") v23
-  #     (targetAbi 10.11.9) is unpacked from its signed release and installed
+  #     `jellyfin/jellyfin-plugin-ldapauth` ("LDAP Authentication") v24
+  #     (targetAbi 12.0) is unpacked from its signed release and installed
   #     into the plugin dir, and its config XML (`LDAP-Auth.xml` -- Jellyfin
   #     derives the name from the LDAP-Auth.dll assembly) is rendered from the
   #     shared lldap admin password (the search/bind account). The plugin binds
@@ -74,18 +74,23 @@
         # LDAP-Auth.dll, so the file must be exactly this.
         pluginConfigFile = "LDAP-Auth.xml";
 
+        # LDAP-Auth's plugin guid (meta.json), used to find stray copies.
+        ldapGuid = "958aad66-3784-4d2a-b89a-a7b6fab6e25c";
+
         # Jellyfin administrators, by lldap uid. Fed to the plugin's admin
         # filter, which it re-evaluates on every login and syncs onto the
         # account's IsAdministrator flag -- so removing a name here demotes
         # that user on their next sign-in.
         admins = [ "aforemny" ];
 
-        # ABI-matched release (targetAbi 10.11.9.0, <= Jellyfin 10.11.11). The
-        # official zip carries LDAP-Auth.dll, its Novell.Directory.Ldap runtime
-        # dep, and meta.json at the zip root, hence stripRoot = false.
+        # ABI-matched release (targetAbi 12.0.0.0, for Jellyfin 12.x). Bump it
+        # together with Jellyfin: a plugin built for an older ABI fails at
+        # runtime. The official zip carries LDAP-Auth.dll, its
+        # Novell.Directory.Ldap runtime dep, and meta.json at the zip root,
+        # hence stripRoot = false.
         ldapPlugin = pkgs.fetchzip {
-          url = "https://github.com/jellyfin/jellyfin-plugin-ldapauth/releases/download/v23/ldap-authentication_23.0.0.0.zip";
-          hash = "sha256-yuOAJTj+QKj6bxlJ+irDE2BjxH1ZbsgAri7fauDMOBM=";
+          url = "https://github.com/jellyfin/jellyfin-plugin-ldapauth/releases/download/v24/ldap-authentication_24.0.0.0.zip";
+          hash = "sha256-yiyoLahv+tzNWB4JVPoC4fxl+gj8IoYVXv0bi2FGlmM=";
           stripRoot = false;
         };
 
@@ -282,11 +287,26 @@
 
           # Install the LDAP-Auth plugin (fixed dir; meta.json carries the real
           # version). Re-synced every start so the pinned build is authoritative.
+          #
+          # Drop every other copy first: Jellyfin's "Update Plugins" task
+          # installs newer releases into "<Name>_<version>/" dirs, and two
+          # loaded copies of LDAP-Auth.dll break every login with an
+          # InvalidCastException on PluginConfiguration. Match by plugin guid,
+          # not dir name, since the release names its dir differently.
           plugin_dir="${dataDir}/plugins/ldap-auth"
+          for meta in "${dataDir}"/plugins/*/meta.json; do
+            [ -e "$meta" ] || continue
+            if ${pkgs.jq}/bin/jq -e '.guid == "${ldapGuid}"' "$meta" >/dev/null 2>&1; then
+              rm -rf "$(dirname "$meta")"
+            fi
+          done
           rm -rf "$plugin_dir"
           mkdir -p "$plugin_dir"
           cp -r ${ldapPlugin}/. "$plugin_dir/"
           chmod -R u+rwX "$plugin_dir"
+          # Pin it: no auto-update, so the updater cannot add a second copy.
+          ${pkgs.jq}/bin/jq '.autoUpdate = false' "$plugin_dir/meta.json" > "$plugin_dir/meta.json.tmp"
+          mv "$plugin_dir/meta.json.tmp" "$plugin_dir/meta.json"
 
           # Render the plugin config authoritatively every start. It carries the
           # LDAP bind password, so write it 0600 from the LoadCredential-provided
