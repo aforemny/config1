@@ -59,6 +59,15 @@ in
     // {
       ${builder}.modules = [
         {
+          # 16 cores, 64 GB nominal (46 GB usable). The defaults (max-jobs 16,
+          # cores 0 = all) let up to 16 builds each spawn 16 compiler jobs:
+          # deploying x1e ran ten *craft cargo builds at once, load ~190, RAM
+          # exhausted, none finishing in 45 min. 4 builds x 4 cores fills the
+          # CPU without thrashing.
+          nix.settings = {
+            max-jobs = 4;
+            cores = 4;
+          };
           nix.sshServe = {
             enable = true;
             protocol = "ssh-ng";
