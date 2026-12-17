@@ -62,18 +62,6 @@
         unfree.packages = [ "samsung-unified-linux-driver" ];
       }
     )
-    {
-      # Steam, plus 32-bit graphics libraries it needs.
-      programs.steam.enable = true;
-      hardware.graphics.enable = true;
-      hardware.graphics.enable32Bit = true;
-      unfree.packages = [
-        "steam"
-        "steam-unwrapped"
-        "steam-original"
-        "steam-run"
-      ];
-    }
     (
       { pkgs, ... }:
       {
