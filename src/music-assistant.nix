@@ -101,6 +101,8 @@
           '';
         };
 
+        grundschutz.requirements."KONF.2.4".keepServices = [ "avahi" ];
+
         # From the LAN (apu's 192.168.1.0/24, src/lan.nix) only, as tower is
         # public over IPv6: the HTTP stream port (8097), Sendspin (8927), and
         # mDNS, for MA to discover the speakers and to announce its AirPlay

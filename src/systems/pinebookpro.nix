@@ -15,6 +15,7 @@
       services.upower.enable = true;
       # Pairings and link keys.
       hardware.bluetooth.enable = true;
+      grundschutz.requirements."KONF.2.4".keepServices = [ "bluetooth" ];
       state.directories = [ "/var/lib/bluetooth" ];
     }
     {

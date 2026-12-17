@@ -13,6 +13,7 @@
     }
     {
       hardware.bluetooth.enable = true;
+      grundschutz.requirements."KONF.2.4".keepServices = [ "bluetooth" ];
       # Pairings and link keys.
       state.directories = [ "/var/lib/bluetooth" ];
     }
@@ -50,6 +51,7 @@
     (
       { pkgs, ... }:
       {
+        grundschutz.requirements."KONF.2.4".keepServices = [ "printing" ];
         services.printing = {
           enable = true;
           drivers = [

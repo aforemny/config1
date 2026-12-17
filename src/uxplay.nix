@@ -47,6 +47,7 @@
       {
         # UxPlay announces _airplay._tcp/_raop._tcp through avahi's dns_sd
         # compat library, i.e. as a user service.
+        grundschutz.requirements."KONF.2.4".keepServices = [ "avahi" ];
         services.avahi = {
           enable = true;
           openFirewall = true;

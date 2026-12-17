@@ -85,6 +85,19 @@
       "url": "https://api.github.com/repos/nix-community/disko/tarball/refs/tags/v1.13.0",
       "hash": "sha256-CNzzBsRhq7gg4BMBuTDObiWDH/rFYHEuDRVOwCcwXw4="
     },
+    "dos": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "applicative-systems",
+        "repo": "dos"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "a1b9f211c3745263568a2d8d87b914afb80aac50",
+      "url": "https://github.com/applicative-systems/dos/archive/a1b9f211c3745263568a2d8d87b914afb80aac50.tar.gz",
+      "hash": "sha256-ZKIPJTOVPNhtlJF7HO8rTwmZkIdOL9C6SedXlrOmEzE="
+    },
     "glados-tts": {
       "type": "Git",
       "repository": {

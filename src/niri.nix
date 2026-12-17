@@ -83,6 +83,7 @@ in
               };
               networking.networkmanager.enable = lib.mkDefault true;
               hardware.bluetooth.enable = lib.mkDefault true;
+              grundschutz.requirements."KONF.2.4".keepServices = [ "bluetooth" ];
               services.upower.enable = lib.mkDefault true;
               services.power-profiles-daemon.enable = lib.mkDefault true;
               # freedesktop sound theme, a runtime dependency of the shell.

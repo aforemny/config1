@@ -39,6 +39,7 @@
     {
       # Pairings and link keys, e.g. of gamepads.
       hardware.bluetooth.enable = true;
+      grundschutz.requirements."KONF.2.4".keepServices = [ "bluetooth" ];
       # Xbox controllers (BLE) discard a pairing that lacks the host's identity
       # key, which the kernel only distributes with privacy on; without it
       # they reconnect in a ~2s loop of failing GATT reads. Re-pair after.
