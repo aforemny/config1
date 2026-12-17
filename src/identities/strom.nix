@@ -26,6 +26,7 @@
       };
       users.groups.strom.gid = config.users.users.strom.uid;
       users.allowNoPasswordLogin = true;
+      grundschutz.requirements."KONF.5.1".exempt = "kiosk identity: passwordless `strom` user, autologin";
       # Generic home-manager only (no users.strom.modules identity).
       home-manager.users.strom.imports = [ ];
 

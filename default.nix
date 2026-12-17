@@ -2,6 +2,16 @@
   lib ? import "${sources.nixpkgs}/lib",
   sources ? import ./npins,
   system ? builtins.currentSystem,
+  # The commit this tree was built from (KONF.2.5, src/dos.nix); git's view
+  # of the checkout, "<rev>-dirty" with uncommitted changes.
+  configurationRevision ?
+    if builtins.pathExists ./.git then
+      let
+        git = builtins.fetchGit ./.;
+      in
+      git.dirtyRev or git.rev
+    else
+      null,
 }:
 let
   specialArgs = {
@@ -20,6 +30,7 @@ let
           secretsDir = toString ./. + "/secrets";
         };
         _outPath = ./.;
+        _configurationRevision = configurationRevision;
       }
     ]
     ++ lib.filter (lib.hasSuffix ".nix") (lib.filesystem.listFilesRecursive (toString ./. + "/src"));

@@ -25,6 +25,8 @@
       };
       users.groups.terminal.gid = config.users.users.terminal.uid;
       users.allowNoPasswordLogin = true;
+      grundschutz.requirements."KONF.5.1".exempt =
+        "kiosk identity: passwordless `terminal` user, autologin";
       home-manager.users.terminal.imports = [ ];
 
       # The kiosk browser for the dashboard, opened fullscreen on login.

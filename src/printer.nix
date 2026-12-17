@@ -19,6 +19,7 @@
     let
       queue = {
         services.printing.enable = true;
+        grundschutz.requirements."KONF.2.4".keepServices = [ "printing" ];
         hardware.printers = {
           ensureDefaultPrinter = "hp-laser";
           ensurePrinters = [
