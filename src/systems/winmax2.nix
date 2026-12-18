@@ -59,6 +59,9 @@
         HandleLidSwitchDocked = "ignore";
       };
     }
+    {
+      programs.niri.internalOutputScale = 1.8;
+    }
     (
       { lib, ... }:
       {
