@@ -39,7 +39,11 @@ in
         };
       }
       (lib.mkIf config.services.syncoid.enable {
-        systemd.services."syncoid-zroot-safe".serviceConfig.BindReadOnlyPaths = [ sshKey.privateKeyFile ];
+        systemd.services."syncoid-zroot-safe" = {
+          serviceConfig.BindReadOnlyPaths = [ sshKey.privateKeyFile ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ];
+        };
         programs.ssh.knownHosts."tower".publicKey = towerHostPubkey;
         users.users.root.openssh.authorizedKeys.keys = [ sshKey.publicKey ]; # TODO
         environment.systemPackages = with pkgs; [

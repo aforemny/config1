@@ -45,12 +45,6 @@
         ports = l: lib.concatMapStringsSep ", " toString l;
       in
       {
-        # systemd-resolved also answers mDNS (on wlan0 by default) and claims
-        # m1.local, so avahi saw a conflict on every start and renamed itself
-        # m1-2 ... m1-6.local; the iPhone then could not resolve the service.
-        # Leave mDNS to avahi alone.
-        services.resolved.settings.Resolve.MulticastDNS = false;
-
         # UxPlay announces _airplay._tcp/_raop._tcp through avahi's dns_sd
         # compat library, i.e. as a user service.
         services.avahi = {

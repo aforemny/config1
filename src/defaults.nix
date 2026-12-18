@@ -10,7 +10,12 @@
       ];
     };
   nixosModules.defaults =
-    { lib, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     lib.mkMerge [
       {
         boot.zfs.forceImportRoot = false;
@@ -24,6 +29,9 @@
         services.resolved.enable = lib.mkDefault true;
         users.mutableUsers = false;
       }
+      (lib.mkIf config.services.avahi.enable {
+        services.resolved.settings.Resolve.MulticastDNS = false;
+      })
       {
         networking.networkmanager = {
           enable = lib.mkDefault true;
