@@ -50,6 +50,11 @@
         };
       in
       {
+        # nixpkgs' module turns bluetooth on for components such as
+        # default_config/esphome; tower is a headless server without a use
+        # for it (and KONF.2.4 would need it listed in keepServices).
+        hardware.bluetooth.enable = lib.mkForce false;
+
         services.home-assistant = {
           enable = true;
           customComponents = [ hass-oidc-auth ];
