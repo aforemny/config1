@@ -56,8 +56,20 @@ in
         *) exec ${colmena} -f ${repo}/hive.nix "$@" ;;
       esac
 
+      # jj as the invoking user under `sudo colmena …`: as root it has no
+      # identity and leaves root-owned files in .jj/ and .git/.
+      jj() {
+        if [ "$(id -u)" = 0 ] && [ -n "''${SUDO_USER-}" ]; then
+          ${pkgs.util-linux}/bin/runuser -u "$SUDO_USER" -- \
+            env HOME="$(${pkgs.getent}/bin/getent passwd "$SUDO_USER" | cut -d: -f6)" \
+            ${pkgs.jujutsu}/bin/jj "$@"
+        else
+          ${pkgs.jujutsu}/bin/jj "$@"
+        fi
+      }
+
       # The revision deployed, fixed before the deploy reads the files.
-      rev=$(${pkgs.jujutsu}/bin/jj -R ${repo} log --no-graph \
+      rev=$(jj -R ${repo} log --no-graph \
         -r 'coalesce(@ ~ empty(), @-)' -T commit_id 2>/dev/null)
 
       ${colmena} -f ${repo}/hive.nix "$@" || exit
@@ -77,7 +89,7 @@ in
         done
       fi
       if [ -n "$rev" ] && [ ''${#nodes[@]} -gt 0 ]; then
-        ${pkgs.jujutsu}/bin/jj -R ${repo} bookmark set -r "$rev" "''${nodes[@]}" \
+        jj -R ${repo} bookmark set -r "$rev" "''${nodes[@]}" \
           || echo "colmena: deployed, but did not advance bookmarks ''${nodes[*]}" >&2
       fi
     '')
