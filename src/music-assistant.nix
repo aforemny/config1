@@ -101,12 +101,6 @@
           '';
         };
 
-        # systemd-resolved also answers mDNS and claims tower.local, which
-        # makes avahi (needed by the AirPlay receiver) see a conflict and
-        # rename itself; the iPhone then cannot resolve the receiver. Leave
-        # mDNS to avahi alone (as on m1, src/uxplay.nix).
-        services.resolved.settings.Resolve.MulticastDNS = false;
-
         # From the LAN (apu's 192.168.1.0/24, src/lan.nix) only, as tower is
         # public over IPv6: the HTTP stream port (8097), Sendspin (8927), and
         # mDNS, for MA to discover the speakers and to announce its AirPlay
