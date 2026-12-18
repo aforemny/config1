@@ -30,6 +30,11 @@ in
         type = niri.options.settings.type;
         default = { };
       };
+      options.programs.niri.internalOutputScale = lib.mkOption {
+        type = lib.types.number;
+        default = 2;
+        description = "niri scale of the built-in panel (eDP-1); scales fonts and UI alike.";
+      };
       config = lib.mkMerge [
         {
           programs.niri = {
@@ -111,7 +116,7 @@ in
                     # Move the pointer to the newly focused window.
                     input.warp-mouse-to-focus = null;
                     outputs.eDP-1 = {
-                      scale = 2;
+                      scale = config.programs.niri.internalOutputScale;
                     };
                     binds = {
                       "Mod+Shift+Slash".show-hotkey-overlay = null;
