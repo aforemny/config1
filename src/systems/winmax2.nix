@@ -63,6 +63,48 @@
       programs.niri.internalOutputScale = 1.8;
     }
     (
+      { pkgs, ... }:
+      let
+        # What a press through a bag or case can trigger: the power button and
+        # the internal keyboard. Opening the lid (PNP0C0D) stays a wake source.
+        wakeSources = [
+          "/sys/devices/platform/PNP0C0C:00/power/wakeup"
+          "/sys/devices/platform/i8042/serio0/power/wakeup"
+        ];
+        lidClosed = "${pkgs.gnugrep}/bin/grep -q closed /proc/acpi/button/lid/*/state";
+      in
+      {
+        # The power key suspends whatever the lid, but wakes only with the lid
+        # open: suspending with the lid closed disarms those wake sources.
+        # (Not powerManagement.powerDownCommands: those also run at shutdown.)
+        systemd.services.lid-guarded-wake = {
+          description = "Wake from suspend only with the lid open";
+          wantedBy = [ "sleep.target" ];
+          before = [ "sleep.target" ];
+          unitConfig.StopWhenUnneeded = true;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            if ${lidClosed}; then w=disabled; else w=enabled; fi
+            for f in ${toString wakeSources}; do
+              if [ -e "$f" ]; then echo "$w" > "$f"; fi
+            done
+          '';
+          # Runs on resume. Suspended with the lid open, then closed and
+          # stowed, a press still wakes it: go back to sleep (now disarmed)
+          # unless the lid opens within a few seconds.
+          preStop = ''
+            if ${lidClosed}; then
+              ${pkgs.systemd}/bin/systemd-run --no-block --on-active=10s \
+                ${pkgs.bash}/bin/sh -c '${lidClosed} && exec ${pkgs.systemd}/bin/systemctl suspend --check-inhibitors=no'
+            fi
+          '';
+        };
+      }
+    )
+    (
       { lib, ... }:
       {
         # A stable interface identifier on apu's network, independent of the
