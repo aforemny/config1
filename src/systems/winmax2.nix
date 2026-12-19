@@ -77,6 +77,14 @@
     }
     {
       programs.niri.internalOutputScale = 1.8;
+      # Clicking the (button-less) clickpad with one, two or three fingers is
+      # a left, right or middle click, wherever on the pad (libinput's default
+      # on a clickpad is bottom-edge button areas, with no middle button).
+      # Tapping with one, two or three fingers does the same.
+      programs.niri.config.settings.input.touchpad = {
+        click-method = "clickfinger";
+        tap = null;
+      };
     }
     (
       { pkgs, ... }:
