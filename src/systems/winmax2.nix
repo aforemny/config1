@@ -34,6 +34,22 @@
             (defsrc esc caps lmet lalt)
           '';
         };
+        # The controller's firmware sends its two underside back buttons as
+        # keys on its keyboard interface, in mouse and gamepad mode alike:
+        # left SysRq (= Print, a niri screenshot), right Pause. Make them
+        # unbound F13/F14 instead; its other (mouse-mode) keys pass through.
+        keyboards."winmax2-controller" = {
+          defcfg = {
+            enable = true;
+            fallthrough = true;
+            compose.key = null;
+          };
+          device = "/dev/input/by-id/usb-_Mouse_for_Windows-if01-event-kbd";
+          config = ''
+            (defsrc ssrq pause)
+            (deflayer default f13 f14)
+          '';
+        };
       };
     }
     {
