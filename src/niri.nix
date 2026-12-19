@@ -26,6 +26,21 @@ in
       niri = wrapperModules.niri.extend { inherit pkgs; };
     in
     {
+      imports = [
+        {
+          # The wrapper's settings are freeform `types.attrs`, which merges
+          # only shallowly: a second module setting `input` (e.g. a host's
+          # touchpad) would replace this one's wholesale. Merge it deeply.
+          options.programs.niri.config.settings = lib.mkOption {
+            type = lib.types.submodule {
+              options.input = lib.mkOption {
+                type = lib.types.attrsOf lib.types.anything;
+                default = { };
+              };
+            };
+          };
+        }
+      ];
       options.programs.niri.config.settings = lib.mkOption {
         type = niri.options.settings.type;
         default = { };
