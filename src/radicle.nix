@@ -13,7 +13,7 @@
       # traffic is unencrypted and Node IDs can be spoofed, which exposes private
       # repositories, so publish public ones only. See
       # https://radicle.dev/2026/09/23/disclosure-of-vulnerability-in-network-protocol
-      nixpkgs.config.permittedInsecurePackages = [ "radicle-node-1.10.3" ];
+      insecure.packages = [ "radicle-node" ];
       environment.systemPackages = with pkgs; [
         radicle-node
         # Hydra builds nothing that depends on an insecure package, so this is
@@ -61,7 +61,7 @@
         age.secrets.radicle-node-key.generator.script = "ssh-ed25519-pub";
 
         # See the note on nixosModules.radicle above.
-        nixpkgs.config.permittedInsecurePackages = [ "radicle-node-1.10.3" ];
+        insecure.packages = [ "radicle-node" ];
 
         services.radicle = {
           enable = true;
