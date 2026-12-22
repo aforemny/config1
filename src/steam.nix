@@ -13,10 +13,12 @@
       ];
     };
 
-  homeManagerModules.steam = { lib, osConfig, ... }: lib.mkIf osConfig.programs.steam.enable {
-    state.directories = [
-      ".local/share/Steam"
-      ".steam"
-    ];
-  };
+  homeManagerModules.steam =
+    { lib, osConfig, ... }:
+    lib.mkIf osConfig.programs.steam.enable {
+      state.directories = [
+        ".local/share/Steam"
+        ".steam"
+      ];
+    };
 }
