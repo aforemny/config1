@@ -205,6 +205,19 @@
       "url": "https://github.com/aforemny/nix-colors/archive/61a670c91e9a24f72381593d9caf0e08a9c0b8b4.tar.gz",
       "hash": "sha256-z6im4qJi0Pu8eJXR/ZVW8aaWlTjbXU/lUEojGKMCnys="
     },
+    "nix-index-database": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "nix-community",
+        "repo": "nix-index-database"
+      },
+      "branch": "main",
+      "submodules": false,
+      "revision": "4894db370ace3c3b695b176365a012301beff053",
+      "url": "https://github.com/nix-community/nix-index-database/archive/4894db370ace3c3b695b176365a012301beff053.tar.gz",
+      "hash": "sha256-Bv8nKtl0ILD7Eat593E3jH4DOqHkiimDMb+G9YbQN5A="
+    },
     "nix-minecraft": {
       "type": "Git",
       "repository": {
