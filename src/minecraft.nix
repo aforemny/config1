@@ -21,9 +21,12 @@
           sed -i -E "s|^JvmArgs=\"?(.*[^\"])?\"?$|JvmArgs=\"$arg \1\"|" "$cfg"
         fi
       '';
+      prismlauncherWithZenity = pkgs.prismlauncher.override {
+        additionalPrograms = [ pkgs.zenity ];
+      };
       prismlauncher = pkgs.symlinkJoin {
-        inherit (pkgs.prismlauncher) name meta;
-        paths = [ pkgs.prismlauncher ];
+        inherit (prismlauncherWithZenity) name meta;
+        paths = [ prismlauncherWithZenity ];
         nativeBuildInputs = [ pkgs.makeWrapper ];
         postBuild = ''
           wrapProgram $out/bin/prismlauncher --run ${setJavaTmpdir}
