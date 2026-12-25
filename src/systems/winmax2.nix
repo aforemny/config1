@@ -122,6 +122,104 @@
       }
     )
     (
+      let
+        mic = "alsa_input.pci-0000_64_00.6.analog-stereo";
+        speaker = "alsa_output.pci-0000_64_00.6.analog-stereo";
+      in
+      {
+        # The internal mic (SN6140 pin 0x1a) is a single capsule on the right
+        # channel; the left one is digital silence, so a mono downmix lost
+        # 6 dB and a stereo recording was one-sided. Feed the right channel to
+        # both (in the node's audioconvert, so the source keeps its name and
+        # stays the default). The headset jack shares this node; a mono
+        # headset mic is duplicated on both channels, so it passes unchanged.
+        services.pipewire.wireplumber.extraConfig."60-winmax2-internal-mic" = {
+          "monitor.alsa.rules" = [
+            {
+              matches = [ { "node.name" = mic; } ];
+              actions.update-props."audioconvert.filter-graph.0" = builtins.toJSON {
+                nodes = [
+                  {
+                    type = "builtin";
+                    name = "mix";
+                    label = "mixer";
+                    control = {
+                      "Gain 1" = 0.0;
+                      "Gain 2" = 1.0;
+                    };
+                  }
+                  {
+                    type = "builtin";
+                    name = "l";
+                    label = "copy";
+                  }
+                  {
+                    type = "builtin";
+                    name = "r";
+                    label = "copy";
+                  }
+                ];
+                links = [
+                  {
+                    output = "mix:Out";
+                    input = "l:In";
+                  }
+                  {
+                    output = "mix:Out";
+                    input = "r:In";
+                  }
+                ];
+                inputs = [
+                  "mix:In 1"
+                  "mix:In 2"
+                ];
+                outputs = [
+                  "l:Out"
+                  "r:Out"
+                ];
+              };
+            }
+          ];
+        };
+        # A second input, "Mic (echo-cancelled)": the internal mic with the
+        # internal speaker's output (its monitor, so every app is covered)
+        # cancelled out by WebRTC AEC. Pinned to those two devices, never
+        # falling back to others; both streams are passive, so the mic only
+        # runs while something records from it. Not made the default input.
+        services.pipewire.extraConfig.pipewire."60-winmax2-echo-cancel" = {
+          "context.modules" = [
+            {
+              name = "libpipewire-module-echo-cancel";
+              args = {
+                "library.name" = "aec/libspa-aec-webrtc";
+                "monitor.mode" = true;
+                "capture.props" = {
+                  "node.name" = "echo-cancel-capture";
+                  "target.object" = mic;
+                  "node.passive" = true;
+                  "node.dont-fallback" = true;
+                  "audio.position" = [ "MONO" ];
+                };
+                "sink.props" = {
+                  "node.name" = "echo-cancel-monitor";
+                  "target.object" = speaker;
+                  "node.passive" = true;
+                  "node.dont-fallback" = true;
+                };
+                "source.props" = {
+                  "node.name" = "echo-cancel-source";
+                  "node.description" = "Mic (echo-cancelled)";
+                  "audio.position" = [ "MONO" ];
+                  # Below the ALSA source's, so it never becomes the default.
+                  "priority.session" = 100;
+                };
+              };
+            }
+          ];
+        };
+      }
+    )
+    (
       { lib, ... }:
       {
         # A stable interface identifier on apu's network, independent of the
