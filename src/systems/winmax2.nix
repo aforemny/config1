@@ -122,6 +122,7 @@
       }
     )
     (
+      { pkgs, ... }:
       let
         mic = "alsa_input.pci-0000_64_00.6.analog-stereo";
         speaker = "alsa_output.pci-0000_64_00.6.analog-stereo";
@@ -183,9 +184,12 @@
         };
         # A second input, "Mic (echo-cancelled)": the internal mic with the
         # internal speaker's output (its monitor, so every app is covered)
-        # cancelled out by WebRTC AEC. Pinned to those two devices, never
-        # falling back to others; both streams are passive, so the mic only
-        # runs while something records from it. Not made the default input.
+        # cancelled out by WebRTC AEC, then denoised by RNNoise, which also
+        # takes out keyboard clicks (WebRTC's noise suppression only handles
+        # steady noise). Pinned to those two devices, never falling back to
+        # others; every stream is passive, so the mic only runs while
+        # something records from it. Not made the default input. The AEC
+        # output alone stays available as "Mic (echo-cancelled, no denoise)".
         services.pipewire.extraConfig.pipewire."60-winmax2-echo-cancel" = {
           "context.modules" = [
             {
@@ -207,10 +211,48 @@
                   "node.dont-fallback" = true;
                 };
                 "source.props" = {
-                  "node.name" = "echo-cancel-source";
-                  "node.description" = "Mic (echo-cancelled)";
+                  "node.name" = "echo-cancel-aec-source";
+                  "node.description" = "Mic (echo-cancelled, no denoise)";
                   "audio.position" = [ "MONO" ];
                   # Below the ALSA source's, so it never becomes the default.
+                  "priority.session" = 90;
+                };
+              };
+            }
+            {
+              name = "libpipewire-module-filter-chain";
+              args = {
+                "node.description" = "Mic (echo-cancelled)";
+                "media.name" = "Mic (echo-cancelled)";
+                "filter.graph".nodes = [
+                  {
+                    type = "ladspa";
+                    name = "rnnoise";
+                    plugin = "${pkgs.rnnoise-plugin}/lib/ladspa/librnnoise_ladspa.so";
+                    label = "noise_suppressor_mono";
+                    control = {
+                      # Voice probability below which a frame is muted; the
+                      # grace period keeps word endings.
+                      "VAD Threshold (%)" = 50.0;
+                      "VAD Grace Period (ms)" = 200;
+                      "Retroactive VAD Grace (ms)" = 0;
+                    };
+                  }
+                ];
+                # RNNoise only works at 48 kHz.
+                "audio.rate" = 48000;
+                "audio.position" = [ "MONO" ];
+                "capture.props" = {
+                  "node.name" = "echo-cancel-rnnoise-capture";
+                  "target.object" = "echo-cancel-aec-source";
+                  "node.passive" = true;
+                  "node.dont-fallback" = true;
+                };
+                "playback.props" = {
+                  # The name the AEC source had, so streams WirePlumber
+                  # remembers on it now get the denoised signal.
+                  "node.name" = "echo-cancel-source";
+                  "media.class" = "Audio/Source";
                   "priority.session" = 100;
                 };
               };
