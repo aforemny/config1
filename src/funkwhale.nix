@@ -81,6 +81,11 @@
                 tag = "3.1.0";
                 hash = "sha256-c7LaB8426qjwDveec3BghqCEtPs572PTVodvLAO2CcQ=";
               };
+              # nixpkgs' preCheck strips a `"--dist", "loadfile",` line from
+              # pyproject.toml that 3.1.0 does not have (--replace-fail).
+              preCheck = ''
+                export DJANGO_SETTINGS_MODULE=tests.settings
+              '';
             });
             celery = super.celery.overridePythonAttrs (old: {
               postPatch = (old.postPatch or "") + ''
