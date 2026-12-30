@@ -193,26 +193,43 @@
       systemd.tmpfiles.rules = [ "d /home/aforemny/Downloads 0755 aforemny aforemny -" ];
       state.directories = [ "/var/lib/clamav" ];
     }
-    {
-      services.paperless = {
-        enable = true;
-        consumptionDirIsPublic = true;
-        settings.PAPERLESS_OCR_LANGUAGE = "deu+eng";
-        settings.PAPERLESS_OCR_ROTATE_PAGES = true;
-      };
-      # dataDir is created by the module via tmpfiles under user 'paperless'
-      # (not StateDirectory=), so persist it with explicit ownership. Its redis
-      # server uses StateDirectory= so a bare string is fine there.
-      environment.persistence."/persist".directories = [
-        {
-          directory = "/var/lib/paperless";
-          user = "paperless";
-          group = "paperless";
-          mode = "0700";
-        }
-      ];
-      state.directories = [ "/var/lib/redis-paperless" ];
-    }
+    (
+      { lib, ... }:
+      {
+        services.paperless = {
+          enable = true;
+          consumptionDirIsPublic = true;
+          settings.PAPERLESS_OCR_LANGUAGE = "deu+eng";
+          settings.PAPERLESS_OCR_ROTATE_PAGES = true;
+          # Reachable from the home tailnet (e.g. winmax2) as
+          # http://x1e.ts.nomath.org, through nginx; paperless itself stays on
+          # 127.0.0.1:28981. Plain HTTP: the tailnet is WireGuard-encrypted, and
+          # MagicDNS names get no public certificate.
+          configureNginx = true;
+          domain = "x1e.ts.nomath.org";
+          settings.PAPERLESS_URL = lib.mkForce "http://x1e.ts.nomath.org";
+        };
+        services.nginx.virtualHosts."x1e.ts.nomath.org" = {
+          forceSSL = false;
+          # Document uploads (scans, invoices) exceed nginx's 1M default.
+          extraConfig = "client_max_body_size 100M;";
+        };
+        # Only the tailnet reaches nginx; the LAN and Wi-Fi stay closed.
+        networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 80 ];
+        # dataDir is created by the module via tmpfiles under user 'paperless'
+        # (not StateDirectory=), so persist it with explicit ownership. Its redis
+        # server uses StateDirectory= so a bare string is fine there.
+        environment.persistence."/persist".directories = [
+          {
+            directory = "/var/lib/paperless";
+            user = "paperless";
+            group = "paperless";
+            mode = "0700";
+          }
+        ];
+        state.directories = [ "/var/lib/redis-paperless" ];
+      }
+    )
     (
       { pkgs, ... }:
       {
