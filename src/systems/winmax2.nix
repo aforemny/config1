@@ -77,6 +77,14 @@
     }
     {
       programs.niri.internalOutputScale = 1.8;
+      # The 16:10 4K USB-C portable monitor. Matched by make/model/serial so
+      # it follows the monitor to any port. 30 Hz: at 60 Hz, the 3840x2400
+      # mode needs ~14 Gbps, but the link only trains at HBR (4x2.7 Gbps)
+      # instead of the HBR2 it reports, and the picture shows green streaks.
+      programs.niri.config.settings.outputs."Horner Electric Inc Type-c demoset-1" = {
+        mode = "3840x2400@29.997";
+        scale = 1.875;
+      };
       # Clicking the (button-less) clickpad with one, two or three fingers is
       # a left, right or middle click, wherever on the pad (libinput's default
       # on a clickpad is bottom-edge button areas, with no middle button).
