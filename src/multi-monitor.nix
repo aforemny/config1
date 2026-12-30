@@ -16,6 +16,10 @@
       programs.niri.config.settings.outputs = lib.mkIf (config.networking.hostName != "x1e") {
         x1e = {
           create-virtual = null;
+          # Off until a stream needs it: `niri msg output x1e on` (and `off`
+          # again afterwards). A virtual output that is off still exists, so
+          # it keeps its name and settings.
+          off = null;
           mode = "3840x2160@60.002";
           scale = 2;
         };
