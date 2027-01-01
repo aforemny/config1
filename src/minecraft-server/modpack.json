@@ -1,7 +1,7 @@
 {
-  "version": "2.3.0",
-  "url": "https://cdn.modrinth.com/data/yqI9DldQ/versions/exN5AlKS/hermitcraft-server.mrpack",
-  "packHash": "sha256-o7F56aStDOdYHwTqfLZGFWpPUt8qRitZvkpRtxlsxRM=",
-  "minecraft": "26.2",
-  "fabricLoader": "0.19.3"
+  "version": "2.4.1",
+  "url": "https://cdn.modrinth.com/data/yqI9DldQ/versions/snZyhb30/hermitcraft-server.mrpack",
+  "packHash": "sha256-suyDr4Qq+gEwbGoTgYybqjcpdNzei4qduQz5lV0IDdU=",
+  "minecraft": "26.3",
+  "fabricLoader": "0.20.1"
 }
