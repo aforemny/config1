@@ -1,0 +1,14 @@
+--- a/src/nix/hive/mod.rs
++++ b/src/nix/hive/mod.rs
+@@ -280,7 +280,10 @@
+                     host.set_ssh_config(ssh_config.clone());
+                 }
+ 
+-                if self.is_flake() {
++                // Copy closures with `nix copy` over ssh-ng:// (batched, parallel)
++                // for every hive, not only flakes; COLMENA_LEGACY_COPY=1 falls
++                // back to nix-copy-closure.
++                if self.is_flake() || std::env::var_os("COLMENA_LEGACY_COPY").is_none() {
+                     host.set_use_nix3_copy(true);
+                 }
+ 

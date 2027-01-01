@@ -5,7 +5,16 @@
   ...
 }:
 let
-  colmena = "${pkgs.colmena}/bin/colmena";
+  # Colmena copies closures with the legacy nix-copy-closure unless the hive
+  # is a flake. That ships paths one by one, which crawls on closures with
+  # many small paths (e.g. the ~30k .drv files src/vulnix.nix adds after a
+  # nixpkgs bump). The patch makes it always use `nix copy --to ssh-ng://`
+  # (batched, parallel); set COLMENA_LEGACY_COPY=1 to go back.
+  colmena = "${
+    pkgs.colmena.overrideAttrs (old: {
+      patches = old.patches or [ ] ++ [ ./colmena/nix3-copy.patch ];
+    })
+  }/bin/colmena";
   repo = toString config._outPath;
 in
 {
