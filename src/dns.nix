@@ -6,12 +6,21 @@ let
   towerIPv4 = "192.168.1.7";
 
   # Keeps the `type` rrsets of `labels` pointed at this host's current
-  # addresses. `discover` is a shell snippet that prints them, one per line.
+  # addresses, and deletes the ones it published earlier whose label is gone.
+  # `discover` is a shell snippet that prints the addresses, one per line.
+  #
+  # Ownership is tracked with an rrset label, `set-hetzner-dns=<owner>`
+  # (the host's name): the updater labels every rrset it creates or updates,
+  # and deletes only rrsets carrying its own label -- never a record someone
+  # else (the declarative hetzner-dns pairing, another host, the console)
+  # manages. One list call per run also replaces the per-label lookups, and
+  # records are only rewritten when they differ.
   mkUpdater =
     {
       lib,
       pkgs,
       type,
+      owner,
       labels,
       discover,
     }:
@@ -22,57 +31,81 @@ let
           discover() {
             ${discover}
           }
-          # Current addresses as a JSON array of { value: ... }. A failing
-          # discover fails the pipeline, and with it the script.
-          addrs=$(
-            discover |
-            jq -R |
-            jq -s 'map({ value: sub("/.*"; "") })'
-          )
-          addr_list=$(printf '%s' "$addrs" | jq -r 'map(.value) | join(", ")')
-          if [ "$(printf '%s' "$addrs" | jq 'length')" -eq 0 ]; then
-            echo "set-hetzner-dns: no ${type} address found; refusing to publish empty rrset" >&2
-            exit 1
-          fi
-          echo "set-hetzner-dns: current ${type}: $addr_list"
           token="$(cat "$CREDENTIALS_DIRECTORY"/api-key)"
           base="https://api.hetzner.cloud/v1/zones/${zone}/rrsets"
-          set_body=$(jq -n --argjson records "$addrs" '{ records: $records }')
+          owner=${lib.escapeShellArg owner}
+          api() {
+            curl -fsS -H "Authorization: Bearer $token" -H 'Content-Type: application/json' "$@"
+          }
+
+          # Every ${type} rrset of the zone, across pages, as one JSON array.
+          existing=$(
+            page=1
+            while [ "$page" != null ]; do
+              response=$(api "$base?type=${type}&per_page=100&page=$page")
+              printf '%s\n' "$response" | jq '.rrsets'
+              page=$(printf '%s' "$response" | jq '.meta.pagination.next_page')
+            done | jq -s 'add // []'
+          )
+
           # An array, as shellcheck rejects a loop over a single literal word
           # (SC2043), e.g. winmax2's only label.
           labels=(${lib.escapeShellArgs labels})
-          for name in "''${labels[@]}"; do
-            # Replace the records if the rrset exists, otherwise create it.
-            status=$(
-              curl -sS -o /dev/null -w '%{http_code}' \
-                -H "Authorization: Bearer $token" \
-                "$base/$name/${type}"
+
+          if [ "''${#labels[@]}" -gt 0 ]; then
+            # Current addresses as a JSON array of { value: ... }. A failing
+            # discover fails the pipeline, and with it the script.
+            addrs=$(
+              discover |
+              jq -R |
+              jq -s 'map({ value: sub("/.*"; "") }) | sort_by(.value)'
             )
-            case "$status" in
-              200)
-                curl -fsS -o /dev/null \
-                  -H "Authorization: Bearer $token" \
-                  -H 'Content-Type: application/json' \
-                  --data "$set_body" \
+            addr_list=$(printf '%s' "$addrs" | jq -r 'map(.value) | join(", ")')
+            if [ "$(printf '%s' "$addrs" | jq 'length')" -eq 0 ]; then
+              echo "set-hetzner-dns: no ${type} address found; refusing to publish empty rrset" >&2
+              exit 1
+            fi
+            echo "set-hetzner-dns: current ${type}: $addr_list"
+
+            for name in "''${labels[@]}"; do
+              rrset=$(printf '%s' "$existing" | jq --arg name "$name" '.[] | select(.name == $name)')
+              if [ -z "$rrset" ]; then
+                # Low TTL because the address is dynamic.
+                api -o /dev/null --data "$(
+                  jq -n --arg name "$name" --arg owner "$owner" --argjson records "$addrs" \
+                    '{ name: $name, type: "${type}", ttl: 60, records: $records,
+                       labels: { "set-hetzner-dns": $owner } }'
+                )" "$base"
+                echo "set-hetzner-dns: created $name.${zone} ${type} -> $addr_list (ttl 60)"
+                continue
+              fi
+              if [ "$(printf '%s' "$rrset" | jq -c '[.records[].value] | sort')" != \
+                   "$(printf '%s' "$addrs" | jq -c 'map(.value)')" ]; then
+                api -o /dev/null --data "$(jq -n --argjson records "$addrs" '{ records: $records }')" \
                   "$base/$name/${type}/actions/set_records"
                 echo "set-hetzner-dns: updated $name.${zone} ${type} -> $addr_list"
-                ;;
-              404)
-                # Low TTL because the address is dynamic.
-                create_body=$(jq -n --arg name "$name" --argjson records "$addrs" \
-                  '{ name: $name, type: "${type}", ttl: 60, records: $records }')
-                curl -fsS -o /dev/null \
-                  -H "Authorization: Bearer $token" \
-                  -H 'Content-Type: application/json' \
-                  --data "$create_body" \
-                  "$base"
-                echo "set-hetzner-dns: created $name.${zone} ${type} -> $addr_list (ttl 60)"
-                ;;
-              *)
-                echo "set-hetzner-dns: unexpected status $status for $name.${zone} ${type}" >&2
-                exit 1
-                ;;
-            esac
+              fi
+              # Claim rrsets created before labels were used (or by hand).
+              if [ "$(printf '%s' "$rrset" | jq -r '.labels["set-hetzner-dns"] // ""')" != "$owner" ]; then
+                api -o /dev/null -X PUT --data "$(
+                  printf '%s' "$rrset" | jq --arg owner "$owner" '{ labels: (.labels + { "set-hetzner-dns": $owner }) }'
+                )" "$base/$name/${type}"
+                echo "set-hetzner-dns: labelled $name.${zone} ${type} set-hetzner-dns=$owner"
+              fi
+            done
+          fi
+
+          # Delete this host's rrsets whose label is no longer declared.
+          wanted=$(printf '%s\n' "''${labels[@]}" | jq -R | jq -s 'map(select(. != ""))')
+          stale=$(
+            printf '%s' "$existing" |
+            jq -r --arg owner "$owner" --argjson wanted "$wanted" \
+              '.[] | select(.labels["set-hetzner-dns"] == $owner)
+                   | select(.name as $n | $wanted | index($n) | not) | .name'
+          )
+          for name in $stale; do
+            api -o /dev/null -X DELETE "$base/$name/${type}"
+            echo "set-hetzner-dns: deleted $name.${zone} ${type} (no longer declared)"
           done
         '';
         runtimeInputs = with pkgs; [
@@ -124,11 +157,14 @@ let
       pkgs,
       ...
     }:
-    lib.mkIf (config.dns.dynamicAAAA != [ ]) {
+    # Not conditional on any labels being declared: with none left, the
+    # updater still has to delete the rrsets it published before.
+    {
       systemd.services = {
         set-hetzner-dns = updaterService config.age.secrets.hetzner-api-key.path (mkUpdater {
           inherit lib pkgs;
           type = "AAAA";
+          owner = config.networking.hostName;
           labels = config.dns.dynamicAAAA;
           # The WAN interface is determined dynamically from the default
           # IPv6 route rather than hardcoded: the USB WiFi adapter is
@@ -267,33 +303,39 @@ in
         pkgs,
         ...
       }:
-      lib.mkIf (towerDynamicA != [ ]) {
-        # IPv4 has one public address, on ppp0, so tower's IPv4-facing names
-        # point here and their ports go on to tower. Only HTTP(S): 80 for the
-        # redirect and ACME, 443 for the sites. SSH and the rest stay IPv6.
-        networking.nat.forwardPorts =
-          map
-            (port: {
-              proto = "tcp";
-              sourcePort = port;
-              destination = "${towerIPv4}:${toString port}";
-            })
-            [
-              80
-              443
-            ];
-
-        age.secrets.hetzner-api-key.rekeyFile = ../secrets/nomath.org/hetzner-api-key.age;
-        systemd.services.set-hetzner-dns =
-          updaterService config.age.secrets.hetzner-api-key.path
-            (mkUpdater {
-              inherit lib pkgs;
-              type = "A";
-              labels = towerDynamicA;
-              discover = "ip -4 addr show dev ppp0 scope global | awk '$1 == \"inet\" {print $2}'";
-            });
-        systemd.timers.set-hetzner-dns = minutely;
-      }
+      lib.mkMerge [
+        (lib.mkIf (towerDynamicA != [ ]) {
+          # IPv4 has one public address, on ppp0, so tower's IPv4-facing names
+          # point here and their ports go on to tower. Only HTTP(S): 80 for the
+          # redirect and ACME, 443 for the sites. SSH and the rest stay IPv6.
+          networking.nat.forwardPorts =
+            map
+              (port: {
+                proto = "tcp";
+                sourcePort = port;
+                destination = "${towerIPv4}:${toString port}";
+              })
+              [
+                80
+                443
+              ];
+        })
+        # Unconditional (see dynamicAAAA): with no A labels left, the updater
+        # still deletes the rrsets it published before.
+        {
+          age.secrets.hetzner-api-key.rekeyFile = ../secrets/nomath.org/hetzner-api-key.age;
+          systemd.services.set-hetzner-dns =
+            updaterService config.age.secrets.hetzner-api-key.path
+              (mkUpdater {
+                inherit lib pkgs;
+                type = "A";
+                owner = config.networking.hostName;
+                labels = towerDynamicA;
+                discover = "ip -4 addr show dev ppp0 scope global | awk '$1 == \"inet\" {print $2}'";
+              });
+          systemd.timers.set-hetzner-dns = minutely;
+        }
+      ]
     )
     {
       networking.nftables.tables.wan-inbound-filter = {
