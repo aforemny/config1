@@ -1,7 +1,8 @@
 {
   # Personal web archive at https://archive.nomath.org.
   #
-  # CRAWL. Each site in `sites` gets a `webarchive-<site>` oneshot on a timer:
+  # CRAWL. Each site in `sites` gets a `webarchive-<site>` oneshot on a timer
+  # (unless `crawl = false`, which keeps its snapshots but stops crawling):
   # wget crawls the whole site (plain HTTP, no JavaScript) into WARC files, and
   # `wacz create` packs those into one dated WACZ (WARCs + CDXJ index + page
   # list with full-text) under /srv/media/webarchive/<site>/. Every run is a new,
@@ -44,8 +45,11 @@
             rejectRegex = "/search\\?|/embed\\?";
             # A full crawl takes a day or more at a polite rate.
             schedule = "monthly";
+            # Disabled: keep the existing snapshots, crawl no more.
+            crawl = false;
           };
         };
+        crawled = lib.filterAttrs (_: s: s.crawl or true) sites;
 
         # nixpkgs' wacz (0.5.0) no longer builds: it imports pkg_resources,
         # which current setuptools dropped, and the test suites of it and its
@@ -229,7 +233,7 @@
               NoNewPrivileges = true;
             };
           }
-        ) sites;
+        ) crawled;
 
         systemd.timers = lib.mapAttrs' (
           name: s:
@@ -241,7 +245,7 @@
               RandomizedDelaySec = "6h";
             };
           }
-        ) sites;
+        ) crawled;
 
         services.nginx = {
           enable = true;
