@@ -29,20 +29,6 @@
       "url": "https://github.com/aforemny/agenix-rekey/archive/7294362d5a6911af9e35ae782449f7ef7c72977b.tar.gz",
       "hash": "sha256-3RWvEhc81lKMC3SjP0dEVJHQcsNTQX2ix6DqmjdoJX8="
     },
-    "argunix": {
-      "type": "Git",
-      "repository": {
-        "type": "Forgejo",
-        "server": "https://codeberg.org/",
-        "owner": "tfc",
-        "repo": "argunix"
-      },
-      "branch": "main",
-      "submodules": false,
-      "revision": "b64a3fe1fd7e1af8cd12f77a4be061584c32e606",
-      "url": "https://codeberg.org/tfc/argunix/archive/b64a3fe1fd7e1af8cd12f77a4be061584c32e606.tar.gz",
-      "hash": "sha256-OEdJkSA6xavpYOBTHOubqX8NHmQfDT5alPib1V3vC7A="
-    },
     "artcraft-nix": {
       "type": "Git",
       "repository": {
@@ -178,19 +164,6 @@
       "revision": "9e895af6e9feb98332fa1a778001442f5669bc20",
       "url": "https://github.com/luanti-org/minetest_game/archive/9e895af6e9feb98332fa1a778001442f5669bc20.tar.gz",
       "hash": "sha256-/wKjCyZVkmUadWJoOJpsgCxh+YLchZNIweZ15nSvvPI="
-    },
-    "naersk": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "nix-community",
-        "repo": "naersk"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "16019d3366f609c2fe854f37c7adc62b35090ff2",
-      "url": "https://github.com/nix-community/naersk/archive/16019d3366f609c2fe854f37c7adc62b35090ff2.tar.gz",
-      "hash": "sha256-h24Pj3Beqf5DhxwLZ0Bvs60rPfcfH8gY2py2++m/uUs="
     },
     "nix-colors": {
       "type": "Git",

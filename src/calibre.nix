@@ -112,7 +112,7 @@
         serverFqdn = "calibre.nomath.org";
         webPort = 8083;
         # 8080 is radicle-httpd's loopback listener (src/radicle.nix), 8081
-        # Keycloak's, 8082 argunix's.
+        # Keycloak's.
         serverPort = 8085;
         # calibre-web's own sqlite config db, under its StateDirectory.
         appDb = "/var/lib/calibre-web/app.db";
